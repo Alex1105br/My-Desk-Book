@@ -1,0 +1,84 @@
+{% extends "books/base.html" %}
+
+{% block title %}{{ book.title }}{% endblock %}
+
+{% block content %}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Detalhes do livro</p>
+      <h1>{{ book.title }}</h1>
+      {% if book.subtitle %}<p class="muted">{{ book.subtitle }}</p>{% endif %}
+    </div>
+    <div class="action-group">
+      <a class="button secondary-button" href="{{ url_for('books.edit', book_id=book.id) }}">Editar</a>
+      <form method="post" action="{{ url_for('books.delete', book_id=book.id) }}">
+        <button class="button danger-button" type="submit">Excluir</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="detail-grid">
+    <section class="detail-panel">
+      <span class="status-badge status-{{ book.status }}">{{ status_labels[book.status] }}</span>
+      <dl class="metadata-list">
+        <div><dt>Autor(es)</dt><dd>{{ book.authors or "Não informado" }}</dd></div>
+        <div><dt>Formato</dt><dd>{{ format_labels[book.format] }}</dd></div>
+        <div><dt>ISBN-13</dt><dd>{{ book.isbn_13 or "Não informado" }}</dd></div>
+        <div><dt>Editora</dt><dd>{{ book.publisher or "Não informada" }}</dd></div>
+        <div><dt>Data de publicação</dt><dd>{{ book.published_date or "Não informada" }}</dd></div>
+        <div><dt>Idioma</dt><dd>{{ book.language or "Não informado" }}</dd></div>
+        <div><dt>Páginas</dt><dd>{{ book.page_count or "Não informadas" }}</dd></div>
+        <div><dt>Adicionado em</dt><dd>{{ book.created_at[:10] }}</dd></div>
+        {% if book.status == "reading" %}
+          <div>
+            <dt>Progresso</dt>
+            <dd>
+              Página {{ book.current_page }}{% if book.page_count %} de {{ book.page_count }}{% endif %}
+              · {{ book.progress }}%
+              <div class="card-progress" role="progressbar" aria-valuenow="{{ book.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de {{ book.title }}">
+                <span data-progress="{{ book.progress }}"></span>
+              </div>
+            </dd>
+          </div>
+        {% endif %}
+        {% if book.status == "finished" and book.rating %}
+          <div><dt>Avaliação</dt><dd class="rating" aria-label="{{ book.rating }} de 5 estrelas">{{ "★" * book.rating }}<span>{{ "☆" * (5 - book.rating) }}</span></dd></div>
+        {% endif %}
+        {% if book.reference_price is not none %}
+          <div><dt>Preço de referência</dt><dd>R$ {{ "%.2f"|format(book.reference_price)|replace(".", ",") }}</dd></div>
+        {% endif %}
+        {% if book.description %}<div class="description-row"><dt>Descrição</dt><dd>{{ book.description }}</dd></div>{% endif %}
+      </dl>
+    </section>
+
+    <aside class="detail-panel">
+      <h2>Atualizar estado</h2>
+      <form class="status-form" method="post" action="{{ url_for('books.update_status', book_id=book.id) }}">
+        <label>
+          <span>Estado de leitura</span>
+          <select name="status">
+            {% for value, label in status_labels.items() %}
+              <option value="{{ value }}" {% if book.status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button class="button primary-button" type="submit">Salvar estado</button>
+      </form>
+
+      <h2 class="history-heading">Histórico de estado</h2>
+      {% if history %}
+        <ol class="history-list">
+          {% for entry in history %}
+            <li>
+              <strong>{{ status_labels[entry.new_status] }}</strong>
+              {% if entry.previous_status %}<span>de {{ status_labels[entry.previous_status] }}</span>{% else %}<span>Livro adicionado</span>{% endif %}
+              <time>{{ entry.changed_at[:10] }}</time>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="muted">Nenhuma alteração registrada.</p>
+      {% endif %}
+    </aside>
+  </div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "books/base.html" %}
+
+{% block title %}Minha biblioteca{% endblock %}
+
+{% block content %}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Sua estante pessoal</p>
+      <h1>Minha biblioteca</h1>
+      <p class="muted">{{ books|length }} livro(s) encontrado(s)</p>
+    </div>
+    <a class="button primary-button" href="{{ url_for('books.create') }}">+ Adicionar livro</a>
+  </div>
+
+  <form class="filters" method="get" action="{{ url_for('books.index') }}">
+    <label class="search-field">
+      <span>Buscar título ou autor</span>
+      <input type="search" name="q" value="{{ search }}" placeholder="Ex.: O Hobbit">
+    </label>
+    <label>
+      <span>Estado</span>
+      <select name="status">
+        <option value="">Todos</option>
+        {% for status, label in status_labels.items() %}
+          <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Ordenar por</span>
+      <select name="sort">
+        <option value="recent" {% if selected_sort == "recent" %}selected{% endif %}>Adicionados recentemente</option>
+        <option value="title" {% if selected_sort == "title" %}selected{% endif %}>Título</option>
+        <option value="rating" {% if selected_sort == "rating" %}selected{% endif %}>Avaliação</option>
+      </select>
+    </label>
+    <button class="button secondary-button" type="submit">Filtrar</button>
+  </form>
+
+  {% if books %}
+    <section class="book-grid" aria-label="Livros cadastrados">
+      {% for book in books %}
+        <article class="library-card">
+          <a class="cover-placeholder" href="{{ url_for('books.detail', book_id=book.id) }}" aria-label="Ver {{ book.title }}">
+            {{ book.title[:1] }}
+          </a>
+          <div class="library-card-content">
+            <span class="status-badge status-{{ book.status }}">{{ status_labels[book.status] }}</span>
+            <h2><a href="{{ url_for('books.detail', book_id=book.id) }}">{{ book.title }}</a></h2>
+            <p class="muted">{{ book.authors or "Autor não informado" }}</p>
+            <p class="muted">{{ format_labels[book.format] }}</p>
+            {% if book.status == "reading" %}
+              <div class="card-progress" role="progressbar" aria-valuenow="{{ book.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de {{ book.title }}">
+                <span data-progress="{{ book.progress }}"></span>
+              </div>
+              <p class="small-muted">
+                Página {{ book.current_page }}{% if book.page_count %} de {{ book.page_count }}{% endif %}
+                · {{ book.progress }}%
+              </p>
+            {% elif book.status == "finished" and book.rating %}
+              <p class="rating" aria-label="Avaliado com {{ book.rating }} de 5 estrelas">{{ "★" * book.rating }}<span>{{ "☆" * (5 - book.rating) }}</span></p>
+            {% endif %}
+            <a class="text-link" href="{{ url_for('books.detail', book_id=book.id) }}">Ver detalhes</a>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% else %}
+    <section class="empty-state">
+      <h2>{% if search or selected_status %}Nenhum livro encontrado{% else %}Sua estante está vazia{% endif %}</h2>
+      <p class="muted">
+        {% if search or selected_status %}
+          Ajuste a busca ou o filtro para ver outros livros.
+        {% else %}
+          Cadastre seu primeiro livro para começar a organizar suas leituras.
+        {% endif %}
+      </p>
+      {% if not search and not selected_status %}
+        <a class="button primary-button" href="{{ url_for('books.create') }}">Cadastrar primeiro livro</a>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

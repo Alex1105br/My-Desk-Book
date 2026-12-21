@@ -11,3 +11,39 @@ make create-db
 
 The database is created at `instance/my_desk_book.db`. Running the command again
 is safe and does not remove existing data.
+
+## Run the application
+
+Install the dependencies from `requirements.txt`, then start the development
+server with:
+
+```bash
+make run
+```
+
+The home page is available at `http://127.0.0.1:5000/`. The command creates any
+missing database tables before starting the server.
+
+## Manage your bookshelf
+
+Open `http://127.0.0.1:5000/books` to add, browse, search, filter, sort, edit,
+and remove books. Book details include bibliographic information, reading
+status, progress, status history, and ratings for finished books. Authors can
+be entered as a comma-separated list.
+
+## Automated regression checklist
+
+With the project dependencies installed (and its virtual environment activated,
+if one is used), run the complete suite before and after each new feature:
+
+```bash
+make test
+```
+
+Pytest prints each functionality as `PASSED` or `FAILED`; on failure it shows
+the failing test, source line, and error, and `make test` exits with a non-zero
+status. The suite covers book creation/details, shelf search/filter/sort,
+metadata and rating edits, status history, deletion and dependent records,
+validation, duplicate ISBNs, and dashboard behavior. Add a focused test for
+each new behavior, then run `make test` to check new and existing functionality
+together.
