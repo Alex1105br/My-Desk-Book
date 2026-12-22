@@ -43,6 +43,12 @@ SORT_ORDERS = {
 }
 
 
+def progress_percent(current_page: int, page_count: int | None) -> float:
+    if not page_count:
+        return 0.0
+    return round(min(current_page * 100 / page_count, 100), 1)
+
+
 def _connect(database_path: Path) -> sqlite3.Connection:
     connection = sqlite3.connect(database_path)
     connection.row_factory = sqlite3.Row
@@ -130,11 +136,8 @@ def list_books(
     books = []
     for row in rows:
         book = dict(row)
-        page_count = book["page_count"]
-        book["progress"] = (
-            min(round(book["current_page"] * 100 / page_count), 100)
-            if page_count
-            else 0
+        book["progress"] = progress_percent(
+            book["current_page"], book["page_count"]
         )
         books.append(book)
     return books
@@ -146,7 +149,11 @@ def get_book(database_path: Path, book_id: int) -> dict | None:
             BOOK_QUERY + " WHERE library_books.id = ? GROUP BY library_books.id",
             (book_id,),
         ).fetchone()
-    return dict(row) if row is not None else None
+    if row is None:
+        return None
+    book = dict(row)
+    book["progress"] = progress_percent(book["current_page"], book["page_count"])
+    return book
 
 
 def get_status_history(database_path: Path, book_id: int) -> list[dict]:
@@ -157,6 +164,38 @@ def get_status_history(database_path: Path, book_id: int) -> list[dict]:
             FROM book_status_history
             WHERE library_book_id = ?
             ORDER BY changed_at DESC, id DESC
+            """,
+            (book_id,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_reading_logs(database_path: Path, book_id: int) -> list[dict]:
+    with closing(_connect(database_path)) as connection:
+        rows = connection.execute(
+            """
+            SELECT
+                id,
+                page,
+                note,
+                logged_at,
+                strftime('%d/%m/%Y', logged_at) AS logged_date,
+                CASE
+                    WHEN page > COALESCE(previous_page, 0)
+                    THEN page - COALESCE(previous_page, 0)
+                    ELSE 0
+                END AS pages_advanced
+            FROM (
+                SELECT
+                    id,
+                    page,
+                    note,
+                    logged_at,
+                    LAG(page) OVER (ORDER BY logged_at, id) AS previous_page
+                FROM reading_logs
+                WHERE library_book_id = ?
+            )
+            ORDER BY logged_at DESC, id DESC
             """,
             (book_id,),
         ).fetchall()
@@ -224,6 +263,14 @@ def create_book(database_path: Path, data: dict) -> int:
                 """,
                 (book_id, data["status"]),
             )
+            if data["current_page"] > 0:
+                connection.execute(
+                    """
+                    INSERT INTO reading_logs (library_book_id, page)
+                    VALUES (?, ?)
+                    """,
+                    (book_id, data["current_page"]),
+                )
         return book_id
     finally:
         connection.close()
@@ -239,6 +286,7 @@ def update_book(database_path: Path, book_id: int, data: dict) -> bool:
                     library_books.status,
                     library_books.started_at,
                     library_books.finished_at,
+                    library_books.current_page,
                     library_books.edition_id,
                     editions.work_id
                 FROM library_books
@@ -310,7 +358,102 @@ def update_book(database_path: Path, book_id: int, data: dict) -> bool:
                     """,
                     (book_id, existing["status"], data["status"]),
                 )
+            if existing["current_page"] != data["current_page"]:
+                connection.execute(
+                    """
+                    INSERT INTO reading_logs (library_book_id, page)
+                    VALUES (?, ?)
+                    """,
+                    (book_id, data["current_page"]),
+                )
         return True
+    finally:
+        connection.close()
+
+
+def record_reading_progress(
+    database_path: Path,
+    book_id: int,
+    page: int,
+    note: str | None = None,
+) -> dict | None:
+    if page < 0:
+        raise ValueError("A página atual não pode ser negativa.")
+
+    connection = _connect(database_path)
+    try:
+        with connection:
+            existing = connection.execute(
+                """
+                SELECT
+                    library_books.status,
+                    library_books.rating,
+                    library_books.started_at,
+                    library_books.finished_at,
+                    editions.page_count
+                FROM library_books
+                JOIN editions ON editions.id = library_books.edition_id
+                WHERE library_books.id = ?
+                """,
+                (book_id,),
+            ).fetchone()
+            if existing is None:
+                return None
+
+            page_count = existing["page_count"]
+            if page_count is not None and page > page_count:
+                raise ValueError(
+                    "A página informada não pode ultrapassar o total de páginas."
+                )
+
+            previous_status = existing["status"]
+            if page_count and page >= page_count:
+                status = "finished"
+            elif previous_status in {"wishlist", "dnf"} or (
+                previous_status == "finished"
+                and page_count is not None
+                and page < page_count
+            ):
+                status = "reading"
+            else:
+                status = previous_status
+
+            started_at, finished_at = _status_timestamps(status, existing)
+            rating = (
+                existing["rating"]
+                if status == "finished" and previous_status == "finished"
+                else None
+            )
+            connection.execute(
+                """
+                UPDATE library_books
+                SET current_page = ?, status = ?, rating = ?,
+                    started_at = ?, finished_at = ?,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """,
+                (page, status, rating, started_at, finished_at, book_id),
+            )
+            connection.execute(
+                """
+                INSERT INTO reading_logs (library_book_id, page, note)
+                VALUES (?, ?, ?)
+                """,
+                (book_id, page, note),
+            )
+            if status != previous_status:
+                connection.execute(
+                    """
+                    INSERT INTO book_status_history (
+                        library_book_id, previous_status, new_status
+                    ) VALUES (?, ?, ?)
+                    """,
+                    (book_id, previous_status, status),
+                )
+        return {
+            "status": status,
+            "completed": status == "finished" and previous_status != "finished",
+        }
     finally:
         connection.close()
 

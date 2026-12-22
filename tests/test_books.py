@@ -194,6 +194,116 @@ def test_status_change_updates_history_and_start_date(tmp_path):
     connection.close()
 
 
+def test_progress_updates_current_page_and_records_checkpoint_history(tmp_path):
+    database_path = tmp_path / "my_desk_book.db"
+    client = make_client(database_path)
+    book_id = create_book(client)
+
+    first = client.post(
+        f"/books/{book_id}/progress",
+        data={"page": "120", "note": "Terminei o capítulo 5"},
+        follow_redirects=True,
+    )
+    assert first.status_code == 200
+    assert b"120 de 310" in first.data
+    assert b"38.7%" in first.data
+    assert b"Terminei o cap\xc3\xadtulo 5" in first.data
+
+    second = client.post(
+        f"/books/{book_id}/progress",
+        data={"page": "170", "note": "Comecei o capítulo 6"},
+        follow_redirects=True,
+    )
+    assert second.status_code == 200
+    assert b"+50 p\xc3\xa1g." in second.data
+    assert b"+120 p\xc3\xa1g." in second.data
+    assert b"Comecei o cap\xc3\xadtulo 6" in second.data
+
+    connection = sqlite3.connect(database_path)
+    current_page, status = connection.execute(
+        "SELECT current_page, status FROM library_books WHERE id = ?",
+        (book_id,),
+    ).fetchone()
+    logs = connection.execute(
+        """
+        SELECT page, note FROM reading_logs
+        WHERE library_book_id = ?
+        ORDER BY id
+        """,
+        (book_id,),
+    ).fetchall()
+    assert (current_page, status) == (170, "reading")
+    assert logs == [
+        (120, "Terminei o capítulo 5"),
+        (170, "Comecei o capítulo 6"),
+    ]
+    connection.close()
+
+
+def test_progress_validation_rejects_pages_outside_the_book(tmp_path):
+    database_path = tmp_path / "my_desk_book.db"
+    client = make_client(database_path)
+    book_id = create_book(client)
+
+    for page, expected_error in (
+        ("311", b"A p\xc3\xa1gina atual n\xc3\xa3o pode ultrapassar"),
+        ("-1", b"A p\xc3\xa1gina atual n\xc3\xa3o pode ser negativa"),
+        ("invalid", b"Informe a p\xc3\xa1gina atual como um n\xc3\xbamero inteiro"),
+    ):
+        response = client.post(
+            f"/books/{book_id}/progress",
+            data={"page": page},
+            follow_redirects=True,
+        )
+        assert response.status_code == 200
+        assert expected_error in response.data
+
+    connection = sqlite3.connect(database_path)
+    assert connection.execute(
+        "SELECT current_page FROM library_books WHERE id = ?",
+        (book_id,),
+    ).fetchone()[0] == 0
+    assert connection.execute(
+        "SELECT COUNT(*) FROM reading_logs WHERE library_book_id = ?",
+        (book_id,),
+    ).fetchone()[0] == 0
+    connection.close()
+
+
+def test_reaching_total_pages_finishes_book_and_records_status_history(tmp_path):
+    database_path = tmp_path / "my_desk_book.db"
+    client = make_client(database_path)
+    book_id = create_book(client, status="reading", priority="", current_page="0")
+
+    response = client.post(
+        f"/books/{book_id}/progress",
+        data={"page": "310", "note": "Fim"},
+        follow_redirects=True,
+    )
+
+    assert response.status_code == 200
+    assert b"marcado como finalizado" in response.data
+    assert b"status-finished" in response.data
+    connection = sqlite3.connect(database_path)
+    status, current_page, finished_at = connection.execute(
+        "SELECT status, current_page, finished_at FROM library_books WHERE id = ?",
+        (book_id,),
+    ).fetchone()
+    history = connection.execute(
+        """
+        SELECT previous_status, new_status
+        FROM book_status_history
+        WHERE library_book_id = ?
+        ORDER BY id
+        """,
+        (book_id,),
+    ).fetchall()
+    assert (status, current_page) == ("finished", 310)
+    assert finished_at
+    assert history == [(None, "reading"), ("reading", "finished")]
+    connection.close()
+
+
 def test_duplicate_isbn_is_reported_without_partial_save(tmp_path):
     database_path = tmp_path / "my_desk_book.db"
     client = make_client(database_path)

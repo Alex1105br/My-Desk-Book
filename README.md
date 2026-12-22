@@ -31,6 +31,13 @@ and remove books. Book details include bibliographic information, reading
 status, progress, status history, and ratings for finished books. Authors can
 be entered as a comma-separated list.
 
+## Track reading progress
+
+On a book's detail page, record the current page and an optional note. Each
+update creates a reading checkpoint and appears in the reading history with
+the pages advanced since the previous checkpoint. Reaching the edition's
+total page count automatically marks the book as finished.
+
 ## Search and import books
 
 Use **Buscar por API** in the navigation to search by title, author, or ISBN.
@@ -56,7 +63,7 @@ make test
 Pytest prints each functionality as `PASSED` or `FAILED`; on failure it shows
 the failing test, source line, and error, and `make test` exits with a non-zero
 status. The suite covers book creation/details, shelf search/filter/sort,
-metadata and rating edits, status history, deletion and dependent records,
-validation, duplicate ISBNs, and dashboard behavior. Add a focused test for
-each new behavior, then run `make test` to check new and existing functionality
-together.
+metadata and rating edits, status history, reading progress and checkpoints, completion at the total page
+count, deletion and dependent records, validation, duplicate ISBNs, catalog
+imports, and dashboard behavior. Add a focused test for each new behavior, then
+run `make test` to check new and existing functionality together.

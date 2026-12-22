@@ -40,5 +40,5 @@ def test_dashboard_displays_current_reading_from_database(tmp_path):
 
     assert response.status_code == 200
     assert b"Livro de teste" in response.data
-    assert b"25%" in response.data
-    assert b"aria-valuenow=\"25\"" in response.data
+    assert b"25.0%" in response.data
+    assert b"aria-valuenow=\"25.0\"" in response.data

@@ -20,8 +20,10 @@ from app.services.books import (
     create_book,
     delete_book,
     get_book,
+    get_reading_logs,
     get_status_history,
     list_books,
+    record_reading_progress,
     update_book,
 )
 from app.services.book_catalog import (
@@ -48,6 +50,7 @@ FORMAT_LABELS = {
     "ebook": "E-book",
     "audiobook": "Audiolivro",
 }
+MAX_READING_NOTE_LENGTH = 1000
 
 FORM_DEFAULTS = {
     "title": "",
@@ -535,6 +538,69 @@ def detail(book_id: int):
         status_labels=STATUS_LABELS,
         format_labels=FORMAT_LABELS,
         history=get_status_history(_database_path(), book_id),
+        reading_logs=get_reading_logs(_database_path(), book_id),
+    )
+
+
+@books.post("/<int:book_id>/progress")
+def update_reading_progress(book_id: int):
+    book = get_book(_database_path(), book_id)
+    if book is None:
+        abort(404)
+
+    raw_page = request.form.get("page", "").strip()
+    try:
+        page = int(raw_page)
+    except ValueError:
+        flash("Informe a página atual como um número inteiro.", "error")
+        return redirect(
+            url_for("books.detail", book_id=book_id, _anchor="reading-progress")
+        )
+    if page < 0:
+        flash("A página atual não pode ser negativa.", "error")
+        return redirect(
+            url_for("books.detail", book_id=book_id, _anchor="reading-progress")
+        )
+    if book["page_count"] is not None and page > book["page_count"]:
+        flash(
+            "A página atual não pode ultrapassar o total de páginas.",
+            "error",
+        )
+        return redirect(
+            url_for("books.detail", book_id=book_id, _anchor="reading-progress")
+        )
+
+    note = request.form.get("note", "").strip()
+    if len(note) > MAX_READING_NOTE_LENGTH:
+        flash(
+            f"A observação deve ter no máximo {MAX_READING_NOTE_LENGTH} caracteres.",
+            "error",
+        )
+        return redirect(
+            url_for("books.detail", book_id=book_id, _anchor="reading-progress")
+        )
+
+    try:
+        result = record_reading_progress(
+            _database_path(),
+            book_id,
+            page,
+            note or None,
+        )
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(
+            url_for("books.detail", book_id=book_id, _anchor="reading-progress")
+        )
+    if result is None:
+        abort(404)
+
+    if result["completed"]:
+        flash("Progresso registrado; o livro foi marcado como finalizado.", "success")
+    else:
+        flash("Progresso de leitura registrado.", "success")
+    return redirect(
+        url_for("books.detail", book_id=book_id, _anchor="reading-progress")
     )
 
 

@@ -3,6 +3,8 @@ from datetime import date
 
 from flask import Blueprint, current_app, render_template, request
 
+from app.services.books import progress_percent
+
 
 home = Blueprint("home", __name__)
 
@@ -127,11 +129,8 @@ def _get_dashboard_data(search: str) -> dict:
         reading_books = [
             {
                 **dict(book),
-                "progress": min(
-                    round(book["current_page"] * 100 / book["page_count"])
-                    if book["page_count"]
-                    else 0,
-                    100,
+                "progress": progress_percent(
+                    book["current_page"], book["page_count"]
                 ),
             }
             for book in reading_books
