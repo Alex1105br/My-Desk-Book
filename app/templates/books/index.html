@@ -42,7 +42,7 @@
       {% for book in books %}
         <article class="library-card">
           <a class="cover-placeholder" href="{{ url_for('books.detail', book_id=book.id) }}" aria-label="Ver {{ book.title }}">
-            {{ book.title[:1] }}
+            <img src="{{ url_for('static', filename=book.cover_path or 'covers/no-cover.svg') }}" alt="">
           </a>
           <div class="library-card-content">
             <span class="status-badge status-{{ book.status }}">{{ status_labels[book.status] }}</span>

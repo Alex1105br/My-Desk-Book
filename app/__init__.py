@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 import secrets
 
 from flask import Flask
@@ -14,6 +15,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     app = Flask(__name__)
     app.config.from_mapping(
         DATABASE=PROJECT_ROOT / "instance" / "my_desk_book.db",
+        GOOGLE_BOOKS_API_KEY=os.environ.get("GOOGLE_BOOKS_API_KEY"),
         SECRET_KEY=secrets.token_hex(32),
         YEARLY_READING_GOAL=24,
     )

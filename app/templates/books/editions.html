@@ -1,0 +1,49 @@
+{% extends "books/base.html" %}
+
+{% block title %}Escolher edição{% endblock %}
+
+{% block content %}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Open Library</p>
+      <h1>Escolher edição</h1>
+      <p class="muted">{{ work.title }}</p>
+      {% if authors %}<p class="muted">{{ authors|join(", ") }}</p>{% endif %}
+    </div>
+    <a class="button secondary-button" href="{{ url_for('books.search') }}">Voltar à busca</a>
+  </div>
+
+  {% if editions %}
+    <section class="edition-list" aria-label="Edições disponíveis">
+      {% for edition in editions %}
+        <article class="edition-result">
+          <div class="edition-cover">
+            <img
+              src="{{ edition.cover_url or url_for('static', filename='covers/no-cover.svg') }}"
+              alt="Capa de {{ edition.title or work.title }}"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+            >
+          </div>
+          <div>
+            <h2>{{ edition.title or work.title }}</h2>
+            <p>{{ edition.publisher or "Editora não informada" }}</p>
+            <p>
+              {% if edition.published_date %}{{ edition.published_date }}{% endif %}
+              {% if edition.page_count %} · {{ edition.page_count }} páginas{% endif %}
+              {% if edition.language %} · {{ edition.language }}{% endif %}
+            </p>
+            {% if edition.isbn_13 %}<small>ISBN-13: {{ edition.isbn_13 }}</small>{% endif %}
+          </div>
+          <a class="button primary-button" href="{{ url_for('books.import_open_library_edition', work_id=work_id, edition_id=edition.id, author=authors) }}">Usar esta edição</a>
+        </article>
+      {% endfor %}
+    </section>
+  {% else %}
+    <section class="empty-state">
+      <h2>Nenhuma edição encontrada</h2>
+      <p class="muted">Tente outra obra ou cadastre o livro manualmente.</p>
+      <a class="button primary-button" href="{{ url_for('books.create') }}">Cadastrar manualmente</a>
+    </section>
+  {% endif %}
+{% endblock %}

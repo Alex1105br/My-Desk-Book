@@ -31,6 +31,19 @@ and remove books. Book details include bibliographic information, reading
 status, progress, status history, and ratings for finished books. Authors can
 be entered as a comma-separated list.
 
+## Search and import books
+
+Use **Buscar por API** in the navigation to search by title, author, or ISBN.
+Open Library is searched first and Google Books is used when Open Library has
+no results or is unavailable. Choose an available edition, review and edit its
+metadata, then confirm to add it to your library. Covers are downloaded to
+local storage; books without an available cover use the default image.
+When adding or editing a book manually, the form can also search for a cover by
+ISBN or title before saving.
+
+An optional Google Books API key can be provided through the
+`GOOGLE_BOOKS_API_KEY` environment variable.
+
 ## Automated regression checklist
 
 With the project dependencies installed (and its virtual environment activated,

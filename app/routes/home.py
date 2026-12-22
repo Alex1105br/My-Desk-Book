@@ -91,6 +91,7 @@ def _get_dashboard_data(search: str) -> dict:
                 editions.page_count,
                 library_books.current_page,
                 library_books.format,
+                editions.cover_path,
                 GROUP_CONCAT(DISTINCT authors.name) AS authors,
                 (
                     SELECT logged_at

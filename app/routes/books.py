@@ -24,6 +24,15 @@ from app.services.books import (
     list_books,
     update_book,
 )
+from app.services.book_catalog import (
+    CatalogApiError,
+    CoverCacheError,
+    cache_cover,
+    get_google_book,
+    get_open_library_edition,
+    get_open_library_editions,
+    search_books,
+)
 
 
 books = Blueprint("books", __name__, url_prefix="/books")
@@ -56,6 +65,7 @@ FORM_DEFAULTS = {
     "priority": "",
     "reference_price": "",
     "current_page": "0",
+    "cover_url": "",
 }
 
 
@@ -91,6 +101,7 @@ def _book_form_values(book: dict) -> dict[str, str]:
             "" if book["reference_price"] is None else str(book["reference_price"])
         ),
         "current_page": str(book["current_page"]),
+        "cover_url": "",
     }
 
 
@@ -189,25 +200,65 @@ def _validate_form(values: dict[str, str]) -> tuple[dict | None, list[str]]:
 
 
 def _render_form(
-    values: dict[str, str], errors: list[str], *, book_id: int | None = None
+    values: dict[str, str],
+    errors: list[str],
+    *,
+    book_id: int | None = None,
+    imported: bool = False,
+    catalog_provider: str | None = None,
+    existing_cover_path: str | None = None,
+    cover_lookup_message: str | None = None,
+    cover_lookup_error: bool = False,
+    cover_candidate: dict | None = None,
 ):
     return render_template(
         "books/form.html",
         values=values,
         errors=errors,
         book_id=book_id,
+        imported=imported,
+        catalog_provider=catalog_provider,
+        existing_cover_path=existing_cover_path,
+        cover_lookup_message=cover_lookup_message,
+        cover_lookup_error=cover_lookup_error,
+        cover_candidate=cover_candidate,
         status_labels=STATUS_LABELS,
         format_labels=FORMAT_LABELS,
     )
 
 
-def _save_form_values(values: dict[str, str], book_id: int | None = None):
+def _save_form_values(
+    values: dict[str, str],
+    book_id: int | None = None,
+    *,
+    imported: bool = False,
+    catalog_provider: str | None = None,
+    existing_cover_path: str | None = None,
+):
     data, errors = _validate_form(values)
     if errors:
-        return _render_form(values, errors, book_id=book_id)
+        return _render_form(
+            values,
+            errors,
+            book_id=book_id,
+            imported=imported,
+            catalog_provider=catalog_provider,
+            existing_cover_path=existing_cover_path,
+        )
 
+    cover_error = None
     try:
+        if values["cover_url"]:
+            try:
+                data["cover_path"] = cache_cover(
+                    values["cover_url"],
+                    Path(current_app.static_folder) / "covers",
+                )
+            except CoverCacheError as error:
+                cover_error = str(error)
+
         if book_id is None:
+            data.setdefault("cover_path", None)
             saved_id = create_book(_database_path(), data)
         else:
             if not update_book(_database_path(), book_id, data):
@@ -217,10 +268,87 @@ def _save_form_values(values: dict[str, str], book_id: int | None = None):
         if "UNIQUE constraint failed: editions.isbn_13" not in str(error):
             raise
         errors.append("Já existe um livro cadastrado com esse ISBN.")
-        return _render_form(values, errors, book_id=book_id)
+        return _render_form(
+            values,
+            errors,
+            book_id=book_id,
+            imported=imported,
+            catalog_provider=catalog_provider,
+            existing_cover_path=existing_cover_path,
+        )
 
     flash("Livro cadastrado com sucesso." if book_id is None else "Livro atualizado.", "success")
+    if cover_error:
+        fallback = (
+            "A capa atual será mantida."
+            if existing_cover_path
+            else "A capa padrão será exibida."
+        )
+        flash(f"{cover_error} {fallback}", "warning")
     return redirect(url_for("books.detail", book_id=saved_id))
+
+
+def _lookup_cover(
+    values: dict[str, str],
+    book_id: int | None = None,
+    existing_cover_path: str | None = None,
+):
+    query = values["isbn_13"] or values["title"]
+    if not query:
+        return _render_form(
+            values,
+            ["Informe o título ou ISBN para buscar uma capa."],
+            book_id=book_id,
+            existing_cover_path=existing_cover_path,
+        )
+    search_type = "isbn" if values["isbn_13"] else "title"
+    try:
+        results, _, notice = search_books(
+            query,
+            search_type,
+            current_app.config.get("GOOGLE_BOOKS_API_KEY"),
+        )
+    except CatalogApiError as error:
+        return _render_form(
+            values,
+            [],
+            book_id=book_id,
+            existing_cover_path=existing_cover_path,
+            cover_lookup_message=f"Não foi possível buscar a capa: {error}",
+            cover_lookup_error=True,
+        )
+
+    candidate = next(
+        (result for result in results if result.get("cover_url")),
+        None,
+    )
+    if candidate is None:
+        return _render_form(
+            values,
+            [],
+            book_id=book_id,
+            existing_cover_path=existing_cover_path,
+            cover_lookup_message=(
+                notice
+                or "Nenhuma capa encontrada; o livro ainda pode ser cadastrado."
+            ),
+        )
+    values["cover_url"] = candidate["cover_url"]
+    authors = ", ".join(candidate.get("authors", []))
+    matched_title = f'“{candidate["title"]}”'
+    if authors:
+        matched_title += f" — {authors}"
+    return _render_form(
+        values,
+        [],
+        book_id=book_id,
+        existing_cover_path=existing_cover_path,
+        cover_lookup_message=(
+            f"Capa encontrada para {matched_title}. "
+            "Ela será salva ao confirmar o cadastro."
+        ),
+        cover_candidate=candidate,
+    )
 
 
 @books.get("")
@@ -248,8 +376,152 @@ def index():
 @books.route("/new", methods=["GET", "POST"])
 def create():
     if request.method == "POST":
-        return _save_form_values(_form_values())
+        values = _form_values()
+        if request.form.get("action") == "lookup_cover":
+            return _lookup_cover(values)
+        return _save_form_values(values)
     return _render_form(FORM_DEFAULTS, [])
+
+
+@books.get("/search")
+def search():
+    query = request.args.get("q", "").strip()
+    search_type = request.args.get("type", "title").strip()
+    error = None
+    notice = None
+    source = None
+    results = []
+
+    if search_type not in {"isbn", "title", "author"}:
+        error = "Escolha uma forma de busca válida."
+    elif query and len(query) > 200:
+        error = "A busca deve ter no máximo 200 caracteres."
+    elif query:
+        try:
+            results, source, notice = search_books(
+                query,
+                search_type,
+                current_app.config.get("GOOGLE_BOOKS_API_KEY"),
+            )
+        except CatalogApiError as catalog_error:
+            error = str(catalog_error)
+
+    return render_template(
+        "books/search.html",
+        query=query,
+        search_type=search_type,
+        results=results,
+        source=source,
+        notice=notice,
+        error=error,
+    )
+
+
+def _validate_catalog_id(value: str, pattern: str) -> bool:
+    return re.fullmatch(pattern, value) is not None
+
+
+def _catalog_form_values(metadata: dict) -> dict[str, str]:
+    values = FORM_DEFAULTS.copy()
+    for field in (
+        "title",
+        "subtitle",
+        "description",
+        "isbn_13",
+        "publisher",
+        "published_date",
+        "page_count",
+        "language",
+    ):
+        value = metadata.get(field)
+        values[field] = "" if value is None else str(value)
+    values["authors"] = ", ".join(metadata.get("authors", []))
+    values["cover_url"] = metadata.get("cover_url") or ""
+    return values
+
+
+@books.get("/import/openlibrary/works/<work_id>/editions")
+def open_library_editions(work_id: str):
+    if not _validate_catalog_id(work_id, r"OL\d+W"):
+        abort(404)
+    authors = [
+        author.strip()
+        for author in request.args.getlist("author")
+        if author.strip()
+    ]
+    try:
+        work, editions = get_open_library_editions(work_id)
+    except CatalogApiError as error:
+        flash(str(error), "error")
+        return redirect(url_for("books.search"))
+    return render_template(
+        "books/editions.html",
+        work=work,
+        work_id=work_id,
+        authors=authors,
+        editions=editions,
+    )
+
+
+@books.route(
+    "/import/openlibrary/works/<work_id>/editions/<edition_id>",
+    methods=["GET", "POST"],
+)
+def import_open_library_edition(work_id: str, edition_id: str):
+    if not _validate_catalog_id(work_id, r"OL\d+W") or not _validate_catalog_id(
+        edition_id, r"OL\d+M"
+    ):
+        abort(404)
+    if request.method == "POST":
+        return _save_form_values(
+            _form_values(),
+            imported=True,
+            catalog_provider="Open Library",
+        )
+
+    authors = [
+        author.strip()
+        for author in request.args.getlist("author")
+        if author.strip()
+    ]
+    try:
+        metadata = get_open_library_edition(work_id, edition_id, authors)
+    except CatalogApiError as error:
+        flash(str(error), "error")
+        return redirect(url_for("books.search"))
+    return _render_form(
+        _catalog_form_values(metadata),
+        [],
+        imported=True,
+        catalog_provider="Open Library",
+    )
+
+
+@books.route("/import/google/<volume_id>", methods=["GET", "POST"])
+def import_google_book(volume_id: str):
+    if not _validate_catalog_id(volume_id, r"[A-Za-z0-9_-]{1,128}"):
+        abort(404)
+    if request.method == "POST":
+        return _save_form_values(
+            _form_values(),
+            imported=True,
+            catalog_provider="Google Books",
+        )
+
+    try:
+        metadata = get_google_book(
+            volume_id,
+            current_app.config.get("GOOGLE_BOOKS_API_KEY"),
+        )
+    except CatalogApiError as error:
+        flash(str(error), "error")
+        return redirect(url_for("books.search"))
+    return _render_form(
+        _catalog_form_values(metadata),
+        [],
+        imported=True,
+        catalog_provider="Google Books",
+    )
 
 
 @books.get("/<int:book_id>")
@@ -272,8 +544,20 @@ def edit(book_id: int):
     if book is None:
         abort(404)
     if request.method == "POST":
-        return _save_form_values(_form_values(), book_id=book_id)
-    return _render_form(_book_form_values(book), [], book_id=book_id)
+        values = _form_values()
+        if request.form.get("action") == "lookup_cover":
+            return _lookup_cover(values, book_id, book["cover_path"])
+        return _save_form_values(
+            values,
+            book_id=book_id,
+            existing_cover_path=book["cover_path"],
+        )
+    return _render_form(
+        _book_form_values(book),
+        [],
+        book_id=book_id,
+        existing_cover_path=book["cover_path"],
+    )
 
 
 @books.post("/<int:book_id>/status")

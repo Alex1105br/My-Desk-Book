@@ -179,8 +179,8 @@ def create_book(database_path: Path, data: dict) -> int:
                 """
                 INSERT INTO editions (
                     work_id, isbn_13, publisher, published_date,
-                    page_count, language
-                ) VALUES (?, ?, ?, ?, ?, ?)
+                    page_count, language, cover_path
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     work_id,
@@ -189,6 +189,7 @@ def create_book(database_path: Path, data: dict) -> int:
                     data["published_date"],
                     data["page_count"],
                     data["language"],
+                    data.get("cover_path"),
                 ),
             )
             edition_id = edition_cursor.lastrowid
@@ -263,7 +264,8 @@ def update_book(database_path: Path, book_id: int, data: dict) -> bool:
                 """
                 UPDATE editions
                 SET isbn_13 = ?, publisher = ?, published_date = ?,
-                    page_count = ?, language = ?
+                    page_count = ?, language = ?,
+                    cover_path = COALESCE(?, cover_path)
                 WHERE id = ?
                 """,
                 (
@@ -272,6 +274,7 @@ def update_book(database_path: Path, book_id: int, data: dict) -> bool:
                     data["published_date"],
                     data["page_count"],
                     data["language"],
+                    data.get("cover_path"),
                     existing["edition_id"],
                 ),
             )

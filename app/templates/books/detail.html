@@ -19,6 +19,9 @@
 
   <div class="detail-grid">
     <section class="detail-panel">
+      <div class="detail-cover">
+        <img src="{{ url_for('static', filename=book.cover_path or 'covers/no-cover.svg') }}" alt="Capa de {{ book.title }}">
+      </div>
       <span class="status-badge status-{{ book.status }}">{{ status_labels[book.status] }}</span>
       <dl class="metadata-list">
         <div><dt>Autor(es)</dt><dd>{{ book.authors or "Não informado" }}</dd></div>

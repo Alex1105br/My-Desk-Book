@@ -1,13 +1,19 @@
 {% extends "books/base.html" %}
 
-{% block title %}{% if book_id %}Editar livro{% else %}Adicionar livro{% endif %}{% endblock %}
+{% block title %}{% if imported %}Confirmar importação{% elif book_id %}Editar livro{% else %}Adicionar livro{% endif %}{% endblock %}
 
 {% block content %}
   <div class="page-heading">
     <div>
       <p class="eyebrow">Sua estante pessoal</p>
-      <h1>{% if book_id %}Editar livro{% else %}Adicionar livro{% endif %}</h1>
-      <p class="muted">Preencha os dados bibliográficos e organize seu estado de leitura.</p>
+      <h1>{% if imported %}Confirmar edição{% elif book_id %}Editar livro{% else %}Adicionar livro{% endif %}</h1>
+      <p class="muted">
+        {% if imported %}
+          Confira e edite os metadados encontrados em {{ catalog_provider }} antes de importar.
+        {% else %}
+          Preencha os dados bibliográficos e organize seu estado de leitura.
+        {% endif %}
+      </p>
     </div>
     <a class="button secondary-button" href="{{ url_for('books.index') }}">Voltar à biblioteca</a>
   </div>
@@ -20,6 +26,41 @@
   {% endif %}
 
   <form class="book-form" method="post">
+    {% if values.cover_url %}
+      <input type="hidden" name="cover_url" value="{{ values.cover_url }}">
+    {% endif %}
+    {% if cover_lookup_message %}
+      <p
+        class="{{ 'catalog-message error-message' if cover_lookup_error else 'import-cover-note' }}"
+        role="{{ 'alert' if cover_lookup_error else 'status' }}"
+      >{{ cover_lookup_message }}</p>
+    {% elif imported and not values.cover_url %}
+      <p class="import-cover-note">Esta edição não tem capa disponível; será usada a capa padrão.</p>
+    {% elif imported %}
+      <p class="import-cover-note">A capa será salva localmente ao confirmar a importação.</p>
+    {% endif %}
+    {% if values.cover_url %}
+      <div class="cover-preview">
+        <img
+          src="{{ values.cover_url }}"
+          alt="Prévia da capa de {{ cover_candidate.title if cover_candidate else values.title }}"
+          referrerpolicy="no-referrer"
+        >
+        {% if cover_candidate %}
+          <span>Prévia encontrada: {{ cover_candidate.title }}</span>
+        {% else %}
+          <span>Prévia da capa que será salva no cadastro.</span>
+        {% endif %}
+      </div>
+    {% elif existing_cover_path %}
+      <div class="cover-preview">
+        <img
+          src="{{ url_for('static', filename=existing_cover_path) }}"
+          alt="Capa atual de {{ values.title }}"
+        >
+        <span>Capa atualmente salva. Você pode buscar outra pelo ISBN ou título.</span>
+      </div>
+    {% endif %}
     <fieldset>
       <legend>Informações do livro</legend>
       <label class="field-wide">
@@ -104,7 +145,14 @@
 
     <div class="form-actions">
       <a class="button secondary-button" href="{{ url_for('books.index') }}">Cancelar</a>
-      <button class="button primary-button" type="submit">{% if book_id %}Salvar alterações{% else %}Cadastrar livro{% endif %}</button>
+      {% if not imported %}
+        <button class="button secondary-button" type="submit" name="action" value="lookup_cover">
+          {% if book_id %}Buscar outra capa{% else %}Buscar capa pelo ISBN ou título{% endif %}
+        </button>
+      {% endif %}
+      <button class="button primary-button" type="submit">
+        {% if imported %}Importar para minha biblioteca{% elif book_id %}Salvar alterações{% else %}Cadastrar livro{% endif %}
+      </button>
     </div>
   </form>
 {% endblock %}

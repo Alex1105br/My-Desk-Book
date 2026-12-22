@@ -1,0 +1,69 @@
+{% extends "books/base.html" %}
+
+{% block title %}Buscar livros{% endblock %}
+
+{% block content %}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Catálogos bibliográficos</p>
+      <h1>Buscar livros</h1>
+      <p class="muted">Open Library é consultada primeiro; Google Books é usado como alternativa.</p>
+    </div>
+    <a class="button secondary-button" href="{{ url_for('books.create') }}">Cadastrar manualmente</a>
+  </div>
+
+  <form class="catalog-search" method="get" action="{{ url_for('books.search') }}">
+    <label>
+      <span>Buscar por</span>
+      <select name="type">
+        <option value="title" {% if search_type == "title" %}selected{% endif %}>Título</option>
+        <option value="author" {% if search_type == "author" %}selected{% endif %}>Autor</option>
+        <option value="isbn" {% if search_type == "isbn" %}selected{% endif %}>ISBN</option>
+      </select>
+    </label>
+    <label class="catalog-query">
+      <span>Título, autor ou ISBN</span>
+      <input type="search" name="q" value="{{ query }}" required maxlength="200" placeholder="Ex.: O Hobbit">
+    </label>
+    <button class="button primary-button" type="submit">Buscar</button>
+  </form>
+
+  {% if error %}
+    <p class="catalog-message error-message" role="alert">{{ error }}</p>
+  {% elif notice %}
+    <p class="catalog-message" role="status">{{ notice }}</p>
+  {% endif %}
+
+  {% if results %}
+    <section class="catalog-results" aria-label="Resultados da busca">
+      <h2>{{ results|length }} resultado(s) em {{ "Open Library" if source == "openlibrary" else "Google Books" }}</h2>
+      {% for result in results %}
+        <article class="catalog-result">
+          <div class="catalog-cover">
+            <img
+              src="{{ result.cover_url or url_for('static', filename='covers/no-cover.svg') }}"
+              alt="Capa de {{ result.title }}"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+            >
+          </div>
+          <div class="catalog-result-info">
+            <h3>{{ result.title }}</h3>
+            <p>{{ result.authors|join(", ") if result.authors else "Autor não informado" }}</p>
+            {% if result.year %}<small>Publicação: {{ result.year }}</small>{% endif %}
+            {% if source == "openlibrary" and result.edition_count %}
+              <small>{{ result.edition_count }} edição(ões) disponíveis</small>
+            {% endif %}
+          </div>
+          {% if source == "openlibrary" %}
+            <a class="button secondary-button" href="{{ url_for('books.open_library_editions', work_id=result.id, author=result.authors) }}">Escolher edição</a>
+          {% else %}
+            <a class="button secondary-button" href="{{ url_for('books.import_google_book', volume_id=result.id) }}">Confirmar edição</a>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </section>
+  {% elif query and not error and not notice %}
+    <p class="catalog-message">Nenhum resultado encontrado. Você pode tentar outra busca ou cadastrar o livro manualmente.</p>
+  {% endif %}
+{% endblock %}

@@ -1,6 +1,7 @@
 import sqlite3
 
 from app import create_app
+from app.routes import books as books_routes
 from scripts.create_database import create_database
 
 
@@ -238,4 +239,297 @@ def test_changing_finished_book_status_clears_its_rating(tmp_path):
         (book_id,),
     ).fetchone()
     assert (status, rating) == ("reading", None)
+    connection.close()
+
+
+def test_catalog_result_requires_confirmation_before_import(tmp_path, monkeypatch):
+    database_path = tmp_path / "my_desk_book.db"
+    client = make_client(database_path)
+    search_result = {
+        "source": "google",
+        "id": "volume-123",
+        "title": "O Hobbit",
+        "authors": ["J. R. R. Tolkien"],
+        "year": "2012",
+        "cover_url": "https://books.google.com/cover.jpg",
+    }
+    metadata = {
+        "title": "O Hobbit",
+        "authors": ["J. R. R. Tolkien"],
+        "isbn_13": "9780547928227",
+        "publisher": "HarperCollins",
+        "published_date": "2012",
+        "page_count": 310,
+        "cover_url": "https://books.google.com/cover.jpg",
+    }
+    monkeypatch.setattr(
+        books_routes,
+        "search_books",
+        lambda *_args: ([search_result], "google", "Open Library sem resultados."),
+    )
+    monkeypatch.setattr(
+        books_routes, "get_google_book", lambda *_args: metadata
+    )
+    cached_cover = {}
+
+    def cache_cover(cover_url, cover_directory):
+        cached_cover["url"] = cover_url
+        return "covers/imported-cover.jpg"
+
+    monkeypatch.setattr(books_routes, "cache_cover", cache_cover)
+
+    results = client.get("/books/search?q=O+Hobbit")
+    assert results.status_code == 200
+    assert b"Open Library sem resultados." in results.data
+    assert b"/books/import/google/volume-123" in results.data
+    assert b"https://books.google.com/cover.jpg" in results.data
+
+    preview = client.get("/books/import/google/volume-123")
+    assert preview.status_code == 200
+    assert b"Confirmar edi\xc3\xa7\xc3\xa3o" in preview.data
+    assert b"9780547928227" in preview.data
+    connection = sqlite3.connect(database_path)
+    assert connection.execute("SELECT COUNT(*) FROM library_books").fetchone()[0] == 0
+    connection.close()
+
+    response = client.post(
+        "/books/import/google/volume-123",
+        data=book_form(
+            isbn_13="9780547928227",
+            cover_url=metadata["cover_url"],
+        ),
+    )
+    assert response.status_code == 302
+    assert cached_cover["url"] == metadata["cover_url"]
+
+    connection = sqlite3.connect(database_path)
+    stored_cover = connection.execute(
+        "SELECT cover_path FROM editions"
+    ).fetchone()[0]
+    assert stored_cover == "covers/imported-cover.jpg"
+    assert connection.execute("SELECT COUNT(*) FROM library_books").fetchone()[0] == 1
+    connection.close()
+
+
+def test_open_library_import_selects_edition_and_uses_default_on_cover_error(
+    tmp_path, monkeypatch
+):
+    database_path = tmp_path / "my_desk_book.db"
+    client = make_client(database_path)
+    authors = ["J. R. R. Tolkien"]
+    edition = {
+        "id": "OL123M",
+        "title": "O Hobbit",
+        "publisher": "HarperCollins",
+        "published_date": "2012",
+        "page_count": 310,
+        "isbn_13": "9780547928227",
+        "language": "por",
+        "cover_url": "https://covers.openlibrary.org/b/id/123-L.jpg",
+    }
+    metadata = {
+        **edition,
+        "authors": authors,
+        "subtitle": "",
+        "description": "Uma aventura.",
+    }
+    selected_edition = {}
+    monkeypatch.setattr(
+        books_routes,
+        "search_books",
+        lambda *_args: (
+            [
+                {
+                    "id": "OL456W",
+                    "title": "O Hobbit",
+                    "authors": authors,
+                    "edition_count": 1,
+                }
+            ],
+            "openlibrary",
+            None,
+        ),
+    )
+    monkeypatch.setattr(
+        books_routes,
+        "get_open_library_editions",
+        lambda work_id: (
+            {"title": "O Hobbit", "description": "Uma aventura."},
+            [edition],
+        ),
+    )
+
+    def get_edition(work_id, edition_id, selected_authors):
+        selected_edition.update(
+            work_id=work_id, edition_id=edition_id, authors=selected_authors
+        )
+        return metadata
+
+    monkeypatch.setattr(books_routes, "get_open_library_edition", get_edition)
+
+    def failed_cover_download(*_args):
+        raise books_routes.CoverCacheError("Não foi possível baixar a capa.")
+
+    monkeypatch.setattr(books_routes, "cache_cover", failed_cover_download)
+
+    results = client.get("/books/search?q=O+Hobbit")
+    assert b"/books/import/openlibrary/works/OL456W/editions" in results.data
+
+    editions = client.get(
+        "/books/import/openlibrary/works/OL456W/editions?author=J.+R.+R.+Tolkien"
+    )
+    assert editions.status_code == 200
+    assert b"OL123M" in editions.data
+
+    preview = client.get(
+        "/books/import/openlibrary/works/OL456W/editions/OL123M"
+        "?author=J.+R.+R.+Tolkien"
+    )
+    assert preview.status_code == 200
+    assert b"Confirmar edi\xc3\xa7\xc3\xa3o" in preview.data
+    assert selected_edition == {
+        "work_id": "OL456W",
+        "edition_id": "OL123M",
+        "authors": authors,
+    }
+
+    response = client.post(
+        "/books/import/openlibrary/works/OL456W/editions/OL123M",
+        data=book_form(
+            isbn_13="9780547928227",
+            description="Uma aventura.",
+            cover_url=edition["cover_url"],
+        ),
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"A capa padr\xc3\xa3o ser\xc3\xa1 exibida" in response.data
+    assert b"covers/no-cover.svg" in response.data
+    connection = sqlite3.connect(database_path)
+    assert connection.execute("SELECT cover_path FROM editions").fetchone()[0] is None
+    assert connection.execute("SELECT COUNT(*) FROM library_books").fetchone()[0] == 1
+    connection.close()
+
+
+def test_manual_book_can_find_and_save_a_cover(tmp_path, monkeypatch):
+    database_path = tmp_path / "my_desk_book.db"
+    client = make_client(database_path)
+    cover_url = "https://covers.openlibrary.org/b/id/123-L.jpg"
+    search_calls = []
+    monkeypatch.setattr(
+        books_routes,
+        "search_books",
+        lambda query, search_type, api_key: (
+            search_calls.append((query, search_type, api_key))
+            or (
+                [
+                    {
+                        "title": "O Hobbit",
+                        "authors": ["J. R. R. Tolkien"],
+                        "cover_url": cover_url,
+                    }
+                ],
+                "openlibrary",
+                None,
+            )
+        ),
+    )
+    cached_covers = []
+    monkeypatch.setattr(
+        books_routes,
+        "cache_cover",
+        lambda url, directory: (
+            cached_covers.append(url) or "covers/manual-cover.jpg"
+        ),
+    )
+
+    lookup = client.post(
+        "/books/new",
+        data=book_form(title="O Hobbit", isbn_13="", action="lookup_cover"),
+    )
+    assert lookup.status_code == 200
+    assert b"Capa encontrada para" in lookup.data
+    assert cover_url.encode() in lookup.data
+    assert search_calls == [("O Hobbit", "title", None)]
+    connection = sqlite3.connect(database_path)
+    assert connection.execute("SELECT COUNT(*) FROM library_books").fetchone()[0] == 0
+    connection.close()
+
+    response = client.post(
+        "/books/new",
+        data=book_form(
+            title="O Hobbit",
+            isbn_13="",
+            cover_url=cover_url,
+        ),
+    )
+    assert response.status_code == 302
+    assert cached_covers == [cover_url]
+    connection = sqlite3.connect(database_path)
+    assert (
+        connection.execute("SELECT cover_path FROM editions").fetchone()[0]
+        == "covers/manual-cover.jpg"
+    )
+    connection.close()
+
+
+def test_existing_book_can_update_its_cover_without_losing_it_on_edit(
+    tmp_path, monkeypatch
+):
+    database_path = tmp_path / "my_desk_book.db"
+    client = make_client(database_path)
+    book_id = create_book(client, isbn_13="9780547928227")
+    cover_url = "https://books.googleusercontent.com/books/content?id=volume-1"
+    monkeypatch.setattr(
+        books_routes,
+        "search_books",
+        lambda *_args: (
+            [
+                {
+                    "title": "O Hobbit",
+                    "authors": ["J. R. R. Tolkien"],
+                    "cover_url": cover_url,
+                }
+            ],
+            "google",
+            None,
+        ),
+    )
+    monkeypatch.setattr(
+        books_routes,
+        "cache_cover",
+        lambda *_args: "covers/existing-book.jpg",
+    )
+
+    lookup = client.post(
+        f"/books/{book_id}/edit",
+        data=book_form(action="lookup_cover"),
+    )
+    assert lookup.status_code == 200
+    assert cover_url.encode() in lookup.data
+    connection = sqlite3.connect(database_path)
+    assert connection.execute(
+        "SELECT cover_path FROM editions"
+    ).fetchone()[0] is None
+    connection.close()
+
+    updated = client.post(
+        f"/books/{book_id}/edit",
+        data=book_form(cover_url=cover_url),
+    )
+    assert updated.status_code == 302
+    connection = sqlite3.connect(database_path)
+    assert connection.execute(
+        "SELECT cover_path FROM editions"
+    ).fetchone()[0] == "covers/existing-book.jpg"
+    connection.close()
+
+    client.post(
+        f"/books/{book_id}/edit",
+        data=book_form(title="O Hobbit — edição atualizada"),
+    )
+    connection = sqlite3.connect(database_path)
+    assert connection.execute(
+        "SELECT cover_path FROM editions"
+    ).fetchone()[0] == "covers/existing-book.jpg"
     connection.close()
