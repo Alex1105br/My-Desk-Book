@@ -35,6 +35,7 @@ from app.services.book_catalog import (
     get_open_library_editions,
     search_books,
 )
+from app.services.notes import list_notes
 
 
 books = Blueprint("books", __name__, url_prefix="/books")
@@ -539,6 +540,12 @@ def detail(book_id: int):
         format_labels=FORMAT_LABELS,
         history=get_status_history(_database_path(), book_id),
         reading_logs=get_reading_logs(_database_path(), book_id),
+        notes=list_notes(_database_path(), book_id=book_id),
+        note_type_labels={
+            "note": "Nota",
+            "quote": "Citação",
+            "reflection": "Reflexão",
+        },
     )
 
 

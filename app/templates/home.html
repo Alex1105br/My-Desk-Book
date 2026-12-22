@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f9faf7">
-    <title>Dashboard — My Desk Book</title>
+    <title>My Desk Book</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
   </head>
   <body>
@@ -16,7 +16,7 @@
         </a>
 
         <nav class="navigation" aria-label="Menu principal">
-          <a class="nav-link active" href="#dashboard" aria-current="page">Dashboard</a>
+          <a class="nav-link active" href="#dashboard" aria-current="page">Home</a>
           <a class="nav-link" href="{{ url_for('books.index') }}">Minha biblioteca <span>{{ total_books }}</span></a>
           <p class="nav-caption">Por status</p>
           <a class="nav-link" href="{{ url_for('books.index', status='reading') }}">Lendo <span>{{ status_counts.reading }}</span></a>
@@ -37,7 +37,7 @@
       <div class="main-column">
         <header class="topbar">
           <div class="page-heading">
-            <h1>Dashboard</h1>
+            <h1>Home</h1>
             <p>Resumo das suas leituras em {{ current_year }}</p>
           </div>
           <div class="topbar-actions">

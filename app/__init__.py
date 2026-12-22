@@ -6,6 +6,7 @@ from flask import Flask
 
 from app.routes.books import books
 from app.routes.home import home
+from app.routes.notes import notes
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -24,4 +25,5 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     app.register_blueprint(home)
     app.register_blueprint(books)
+    app.register_blueprint(notes)
     return app

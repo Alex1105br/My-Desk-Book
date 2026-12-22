@@ -162,4 +162,48 @@
       <p class="muted">Nenhum progresso registrado ainda.</p>
     {% endif %}
   </section>
+
+  <section class="detail-panel notes-panel" aria-labelledby="book-notes-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="book-notes-title">Anotações deste livro</h2>
+        <p class="muted">Citações, observações e reflexões relacionadas à leitura.</p>
+      </div>
+      <a class="button primary-button" href="{{ url_for('notes.create', book_id=book.id) }}">+ Nova anotação</a>
+    </div>
+    {% if notes %}
+      <div class="note-list">
+        {% for note in notes %}
+          <article class="note-card" id="book-note-{{ note.id }}">
+            <div class="note-card-heading">
+              <div>
+                <span class="note-type note-type-{{ note.type }}">{{ note_type_labels[note.type] }}</span>
+                <h3>{{ note.title or note_type_labels[note.type] }}</h3>
+                {% if note.page is not none or note.chapter %}
+                  <p class="muted">{% if note.page is not none %}Página {{ note.page }}{% endif %}{% if note.page is not none and note.chapter %} · {% endif %}{{ note.chapter or "" }}</p>
+                {% endif %}
+              </div>
+              <time datetime="{{ note.created_at }}">{{ note.created_at[:10] }}</time>
+            </div>
+            <p class="note-content">{{ note.content }}</p>
+            {% if note.tags %}
+              <ul class="note-tags" aria-label="Tags">
+                {% for tag in note.tags %}
+                  <li><a href="{{ url_for('notes.index', tag=tag.name) }}">#{{ tag.name }}</a></li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+            <div class="note-actions">
+              <a class="text-link" href="{{ url_for('notes.edit', note_id=note.id) }}">Editar</a>
+              <form method="post" action="{{ url_for('notes.delete', note_id=note.id) }}">
+                <button class="text-link note-delete" type="submit">Excluir</button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">Nenhuma anotação cadastrada para este livro.</p>
+    {% endif %}
+  </section>
 {% endblock %}

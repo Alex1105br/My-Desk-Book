@@ -1,0 +1,82 @@
+{% extends "books/base.html" %}
+
+{% block title %}{{ "Editar anotação" if note_id else "Nova anotação" }}{% endblock %}
+
+{% block content %}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Organização do conhecimento</p>
+      <h1>{{ "Editar anotação" if note_id else "Nova anotação" }}</h1>
+    </div>
+    <a class="button secondary-button" href="{{ url_for('notes.index') }}">Voltar às anotações</a>
+  </div>
+
+  {% if not books %}
+    <section class="empty-state">
+      <h2>Adicione um livro primeiro</h2>
+      <p class="muted">Toda anotação precisa estar vinculada a um livro da sua biblioteca.</p>
+      <a class="button primary-button" href="{{ url_for('books.create') }}">Adicionar livro</a>
+    </section>
+  {% endif %}
+
+  {% if errors %}
+    <section class="form-errors" role="alert" aria-labelledby="note-errors-title">
+      <strong id="note-errors-title">Revise os dados informados:</strong>
+      <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    </section>
+  {% endif %}
+
+  <form
+    class="book-form note-form"
+    method="post"
+    action="{{ url_for('notes.edit', note_id=note_id) if note_id else url_for('notes.create') }}"
+  >
+    <fieldset>
+      <legend>Detalhes da anotação</legend>
+      <label>
+        <span>Livro <b>*</b></span>
+        <select name="book_id" required>
+          <option value="">Selecione um livro</option>
+          {% for book in books %}
+            <option value="{{ book.id }}" {% if values.book_id == book.id|string %}selected{% endif %}>
+              {{ book.title }}
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        <span>Tipo <b>*</b></span>
+        <select name="type" required>
+          {% for value, label in note_type_labels.items() %}
+            <option value="{{ value }}" {% if values.type == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field-wide">
+        <span>Título</span>
+        <input type="text" name="title" value="{{ values.title }}" maxlength="200" placeholder="Ex.: A jornada de Bilbo">
+      </label>
+      <label class="field-wide">
+        <span>Conteúdo <b>*</b></span>
+        <textarea name="content" rows="8" required placeholder="Registre a ideia, citação ou reflexão">{{ values.content }}</textarea>
+      </label>
+      <label>
+        <span>Página</span>
+        <input type="number" name="page" min="0" value="{{ values.page }}">
+      </label>
+      <label>
+        <span>Capítulo</span>
+        <input type="text" name="chapter" value="{{ values.chapter }}" maxlength="200">
+      </label>
+      <label class="field-wide">
+        <span>Tags</span>
+        <input type="text" name="tags" value="{{ values.tags }}" placeholder="personagens, desenvolvimento, literatura">
+        <small>Separe as tags por vírgula. O símbolo # é opcional.</small>
+      </label>
+    </fieldset>
+    <div class="form-actions">
+      <a class="button secondary-button" href="{{ url_for('notes.index') }}">Cancelar</a>
+      <button class="button primary-button" type="submit" {% if not books %}disabled{% endif %}>{{ "Salvar alterações" if note_id else "Criar anotação" }}</button>
+    </div>
+  </form>
+{% endblock %}

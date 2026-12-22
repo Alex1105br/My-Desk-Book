@@ -123,6 +123,29 @@ button, a, input, select, textarea { outline-color: var(--primary); }
 .history-list strong, .history-list span, .history-list time { display: block; }
 .history-list strong { font-size: 14px; }
 .history-list span, .history-list time { margin-top: 3px; color: var(--muted); font-size: 12px; }
+.notes-panel { margin-top: 18px; }
+.section-heading, .note-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.section-heading { margin-bottom: 16px; }
+.section-heading h2 { margin-bottom: 5px; }
+.section-heading p { margin: 0; }
+.note-list { display: flex; flex-direction: column; gap: 12px; }
+.note-card { min-width: 0; padding: 16px; border: 1px solid var(--outline); border-radius: 4px; background: var(--surface); }
+.note-card-heading h2, .note-card-heading h3 { margin: 7px 0 4px; font-size: 17px; }
+.note-card-heading p { margin: 0; font-size: 13px; }
+.note-card-heading time { flex: 0 0 auto; color: var(--muted); font-size: 12px; }
+.note-type { padding: 3px 8px; display: inline-flex; border-radius: 999px; background: #e8eee9; color: #30453b; font-size: 11px; font-weight: 600; }
+.note-type-quote { background: #fff0d6; color: #593d00; }
+.note-type-reflection { background: #e9e1f4; color: #452b68; }
+.note-content { margin: 14px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.note-tags { margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; list-style: none; }
+.note-tags a { color: var(--primary); font-size: 12px; font-weight: 600; }
+.note-actions { margin-top: 12px; display: flex; gap: 14px; }
+.note-actions form { margin: 0; }
+.note-actions .text-link { margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit; }
+.note-actions .note-delete { color: #ba1a1a; }
+.note-form textarea { width: 100%; min-height: 160px; padding: 10px; border: 1px solid var(--outline); border-radius: 4px; background: white; color: #191c1b; font: inherit; font-weight: 400; resize: vertical; }
+.note-form select, .note-form input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--outline); border-radius: 4px; background: white; color: #191c1b; font-weight: 400; }
+.note-form small { color: var(--muted); font-weight: 400; }
 
 @media (max-width: 850px) {
   .book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -147,4 +170,6 @@ button, a, input, select, textarea { outline-color: var(--primary); }
   .progress-form { grid-template-columns: 1fr; }
   .status-form { align-items: stretch; flex-direction: column; }
   .action-group { width: 100%; }
+  .section-heading, .note-card-heading { align-items: flex-start; flex-direction: column; }
+  .note-filters { align-items: stretch; flex-direction: column; }
 }
