@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="pt-BR" data-palette="{{ selected_palette }}" data-theme-mode="{{ theme_mode }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="{{ '#121715' if theme_mode == 'dark' else '#f7f8f5' }}">
+    <title>Configurações — My Desk Book</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css') }}">
+  </head>
+  <body>
+    <div class="app-shell">
+      {% include "_sidebar.html" %}
+
+      <div class="main-column">
+        <header class="topbar">
+          <div class="page-heading">
+            <h1>Configurações</h1>
+          </div>
+        </header>
+
+        <main class="settings-main">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+              <p class="settings-notice settings-notice-{{ category }}" role="status">{{ message }}</p>
+            {% endfor %}
+          {% endwith %}
+
+          <section aria-labelledby="theme-title">
+            <div class="settings-heading">
+              <div>
+                <h2 id="theme-title">Aparência</h2>
+                <p>Escolha o modo e a paleta para personalizar a interface.</p>
+              </div>
+              <span class="current-theme">Atual: {{ theme_modes[theme_mode] }} · {{ palettes[selected_palette].label }}</span>
+            </div>
+
+            <form method="post" action="{{ url_for('home.settings') }}">
+              <fieldset class="theme-mode-fieldset">
+                <legend>Modo de exibição</legend>
+                <div class="theme-mode-options">
+                  {% for mode, label in theme_modes.items() %}
+                    <label class="theme-mode-option" for="theme-mode-{{ mode }}">
+                      <input
+                        id="theme-mode-{{ mode }}"
+                        type="radio"
+                        name="theme_mode"
+                        value="{{ mode }}"
+                        {% if theme_mode == mode %}checked{% endif %}
+                      >
+                      <span>{{ label }}</span>
+                    </label>
+                  {% endfor %}
+                </div>
+              </fieldset>
+
+              <div class="palette-section-heading">
+                <h2>Paleta de cores</h2>
+                <p>As prévias acompanham o modo selecionado.</p>
+              </div>
+
+              <fieldset class="palette-grid">
+                <legend class="visually-hidden">Selecione uma paleta</legend>
+                {% for key, palette in palettes.items() %}
+                  <div class="palette-option">
+                    <input
+                      id="palette-{{ key }}"
+                      type="radio"
+                      name="palette"
+                      value="{{ key }}"
+                      {% if selected_palette == key %}checked{% endif %}
+                    >
+                    <label class="palette-card" for="palette-{{ key }}">
+                      <span class="palette-card-heading">
+                        <strong>{{ loop.index }}. {{ palette.label }}{% if selected_palette == key %} (atual){% endif %}</strong>
+                        <span class="palette-radio" aria-hidden="true"></span>
+                      </span>
+                      <span
+                        class="palette-preview"
+                        data-palette="{{ key }}"
+                        data-theme-mode="{{ theme_mode }}"
+                        style="{% for color_name, color in palette.light.items() %}--light-{{ color_name }}:{{ color }};{% endfor %}{% for color_name, color in palette.dark.items() %}--dark-{{ color_name }}:{{ color }};{% endfor %}"
+                        aria-hidden="true"
+                      >
+                        <span class="preview-sidebar">
+                          <span class="preview-brand"></span>
+                          <span class="preview-nav preview-nav-active"></span>
+                          <span class="preview-nav"></span>
+                          <span class="preview-nav"></span>
+                          <span class="preview-nav"></span>
+                        </span>
+                        <span class="preview-main">
+                          <span class="preview-toolbar">
+                            <strong>Estante pessoal</strong>
+                            <span>+ Livro</span>
+                          </span>
+                          <span class="preview-stats">
+                            <span>42</span><span>3</span><span>24</span>
+                          </span>
+                          <span class="preview-books">
+                            <span><i></i><b></b></span>
+                            <span><i></i><b></b></span>
+                            <span><i></i><b></b></span>
+                          </span>
+                        </span>
+                      </span>
+                      <span class="palette-swatches" aria-label="Cores da paleta">
+                        {% for color_name in palette_swatches %}
+                          <span class="palette-swatch">
+                            <i
+                              style="--swatch-color: {{ palette[theme_mode][color_name] }}"
+                              data-light-color="{{ palette.light[color_name] }}"
+                              data-dark-color="{{ palette.dark[color_name] }}"
+                            ></i>
+                            <small>{{ palette[theme_mode][color_name] }}</small>
+                          </span>
+                        {% endfor %}
+                      </span>
+                    </label>
+                  </div>
+                {% endfor %}
+              </fieldset>
+
+              <div class="settings-actions">
+                <button class="button button-primary" type="submit">Aplicar tema</button>
+              </div>
+            </form>
+          </section>
+        </main>
+      </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/settings.js') }}" defer></script>
+  </body>
+</html>

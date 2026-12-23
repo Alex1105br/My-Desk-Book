@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-palette="{{ selected_palette }}" data-theme-mode="{{ theme_mode }}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f9faf7">
+    <meta name="theme-color" content="{{ '#121715' if theme_mode == 'dark' else '#f7f8f5' }}">
     <title>{% block title %}Minha biblioteca{% endblock %} — My Desk Book</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/books.css') }}">

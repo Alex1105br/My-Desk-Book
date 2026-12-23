@@ -13,6 +13,13 @@ from flask import (
 )
 
 from app.services.books import progress_percent
+from app.services.preferences import (
+    PALETTE_SWATCHES,
+    THEME_PALETTES,
+    THEME_MODES,
+    get_theme_preferences,
+    save_theme_preferences,
+)
 from app.services.statistics import get_statistics_data, save_yearly_goal
 
 
@@ -213,6 +220,32 @@ def statistics():
         **data,
         active_nav="statistics",
         status_labels=STATUS_LABELS,
+    )
+
+
+@home.route("/settings", methods=["GET", "POST"])
+def settings():
+    database_path = Path(current_app.config["DATABASE"])
+    selected_palette, theme_mode = get_theme_preferences(database_path)
+    if request.method == "POST":
+        palette = request.form.get("palette", "")
+        mode = request.form.get("theme_mode", theme_mode)
+        if palette not in THEME_PALETTES or mode not in THEME_MODES:
+            flash("Selecione um modo e uma paleta válidos.", "error")
+            return redirect(url_for("home.settings"))
+
+        save_theme_preferences(database_path, palette, mode)
+        flash("Tema atualizado.", "success")
+        return redirect(url_for("home.settings"))
+
+    return render_template(
+        "settings.html",
+        palettes=THEME_PALETTES,
+        theme_modes=THEME_MODES,
+        selected_palette=selected_palette,
+        theme_mode=theme_mode,
+        palette_swatches=PALETTE_SWATCHES,
+        active_nav="settings",
     )
 
 

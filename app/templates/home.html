@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-palette="{{ selected_palette }}" data-theme-mode="{{ theme_mode }}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f9faf7">
+    <meta name="theme-color" content="{{ '#121715' if theme_mode == 'dark' else '#f7f8f5' }}">
     <title>My Desk Book</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
@@ -62,6 +62,7 @@
                     <div class="book-cover"><span class="status-pill">Lendo</span><img src="{{ url_for('static', filename=book.cover_path or 'covers/no-cover.svg') }}" alt=""></div>
                     <div class="book-title-row"><div><h3><a href="{{ url_for('books.detail', book_id=book.id) }}">{{ book.title }}</a></h3><p>{{ book.authors or "Autor não informado" }}</p></div></div>
                     <div class="progress-track" role="progressbar" aria-valuenow="{{ book.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de {{ book.title }}"><span class="progress-fill" data-progress="{{ book.progress }}"></span></div>
+                    <small class="book-progress-value">{{ "%.1f"|format(book.progress) }}% lido</small>
                     <div class="book-meta"><span>Página {{ book.current_page }}{% if book.page_count %} de {{ book.page_count }}{% endif %}</span></div>
                   </article>
                 {% endfor %}
@@ -105,7 +106,7 @@
                 ('Em leitura', status_counts.reading, status_counts.reading * 100 / total),
                 ('Finalizados', status_counts.finished, status_counts.finished * 100 / total),
                 ('Lista de desejos', status_counts.wishlist, status_counts.wishlist * 100 / total)] %}
-                <div class="goal-row"><div><span>{{ label }}</span><strong>{{ value }}</strong></div><div class="progress-track"><span class="progress-fill" data-progress="{{ pct }}"></span></div></div>
+                <div class="goal-row"><div><span>{{ label }}</span><strong>{{ value }}</strong></div><div class="progress-track" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ label }}"><span class="progress-fill" data-progress="{{ pct }}"></span></div></div>
               {% endfor %}
             </section>
             <section class="panel" aria-labelledby="status-title">

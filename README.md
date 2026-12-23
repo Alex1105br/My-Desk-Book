@@ -52,6 +52,12 @@ pages advanced, reading activity over the last 30 days, monthly completions,
 and the most represented authors. The annual reading goal can be changed on
 that page and is saved in the database.
 
+## Customize the interface
+
+Open **Configurações** in the sidebar to preview and apply one of eleven color
+palettes in light or night mode. The selected mode and palette are saved in
+the database and applied throughout the interface.
+
 ## Search and import books
 
 Use **Buscar por API** in the navigation to search by title, author, or ISBN.
