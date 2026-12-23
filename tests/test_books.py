@@ -82,6 +82,22 @@ def test_shelf_filters_and_sorts_books(tmp_path):
     )
 
 
+def test_reading_shelf_has_quick_progress_form_and_active_navigation(tmp_path):
+    client = make_client(tmp_path / "my_desk_book.db")
+    book_id = create_book(client, status="reading")
+
+    response = client.get("/books?status=reading")
+
+    assert response.status_code == 200
+    assert (
+        b'class="nav-link active" href="/books?status=reading" aria-current="page"'
+        in response.data
+    )
+    assert f'action="/books/{book_id}/progress"'.encode() in response.data
+    assert b'name="page"' in response.data
+    assert b"Atualizar p\xc3\xa1gina" in response.data
+
+
 def test_book_metadata_and_rating_can_be_updated(tmp_path):
     database_path = tmp_path / "my_desk_book.db"
     client = make_client(database_path)

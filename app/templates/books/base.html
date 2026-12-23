@@ -5,27 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f9faf7">
     <title>{% block title %}Minha biblioteca{% endblock %} — My Desk Book</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/books.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
   </head>
   <body>
-    <header class="books-header">
-      <a class="books-brand" href="{{ url_for('home.dashboard') }}">My Desk Book</a>
-      <nav aria-label="Navegação">
-        <a href="{{ url_for('home.dashboard') }}">Home</a>
-        <a href="{{ url_for('books.index') }}">Minha biblioteca</a>
-        <a href="{{ url_for('notes.index') }}">Anotações</a>
-        <a href="{{ url_for('books.search') }}">Buscar por API</a>
-        <a class="primary-link" href="{{ url_for('books.create') }}">Adicionar livro</a>
-      </nav>
-    </header>
-    <main class="books-main">
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-          <p class="notice notice-{{ category }}" role="status">{{ message }}</p>
-        {% endfor %}
-      {% endwith %}
-      {% block content %}{% endblock %}
-    </main>
+    <div class="app-shell">
+      {% include "_sidebar.html" %}
+      <div class="main-column">
+        <header class="topbar books-topbar">
+          {% set search_endpoint = 'notes.index' if active_nav == 'notes' else 'books.index' %}
+          <form class="search" role="search" action="{{ url_for(search_endpoint) }}" method="get">
+            <label class="visually-hidden" for="global-search">{{ 'Pesquisar anotações' if active_nav == 'notes' else 'Pesquisar livros' }}</label>
+            <input id="global-search" type="search" name="q" placeholder="{{ 'Pesquisar anotações' if active_nav == 'notes' else 'Pesquisar livros' }}">
+            <button type="submit" aria-label="Buscar">⌕</button>
+          </form>
+        </header>
+        <main class="books-main">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+              <p class="notice notice-{{ category }}" role="status">{{ message }}</p>
+            {% endfor %}
+          {% endwith %}
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+    </div>
     <script src="{{ url_for('static', filename='js/home.js') }}" defer></script>
   </body>
 </html>

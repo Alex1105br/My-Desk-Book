@@ -45,6 +45,13 @@ quotes, and reflections by book or tag. Each note can include a page, chapter,
 and comma-separated tags. A book's detail page also shows its notes and links
 to create another one.
 
+## View reading statistics
+
+Open **Estatísticas** in the dashboard sidebar to see library status totals,
+pages advanced, reading activity over the last 30 days, monthly completions,
+and the most represented authors. The annual reading goal can be changed on
+that page and is saved in the database.
+
 ## Search and import books
 
 Use **Buscar por API** in the navigation to search by title, author, or ISBN.
@@ -73,5 +80,6 @@ status. The suite covers book creation/details, shelf search/filter/sort,
 metadata and rating edits, status history, reading progress and checkpoints,
 completion at the total page count, deletion and dependent records, validation,
 duplicate ISBNs, catalog imports, annotations and tags, and dashboard behavior.
-Add a focused test for each new behavior, then run `make test` to check new and
-existing functionality together.
+It also checks reading statistics and the annual goal. Add a focused test for
+each new behavior, then run `make test` to check new and existing functionality
+together.

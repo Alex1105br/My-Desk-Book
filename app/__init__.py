@@ -2,10 +2,10 @@ from pathlib import Path
 import os
 import secrets
 
-from flask import Flask
+from flask import Flask, request
 
 from app.routes.books import books
-from app.routes.home import home
+from app.routes.home import _get_dashboard_data, home
 from app.routes.notes import notes
 
 
@@ -26,4 +26,27 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.register_blueprint(home)
     app.register_blueprint(books)
     app.register_blueprint(notes)
+
+    @app.context_processor
+    def navigation_context() -> dict:
+        endpoint = request.endpoint or ""
+        if not endpoint.startswith(("books.", "notes.")):
+            return {}
+
+        data = _get_dashboard_data("")
+        active_nav = "notes" if endpoint.startswith("notes.") else "library"
+        status = request.args.get("status", "")
+        if endpoint == "books.index" and status in data["status_counts"]:
+            active_nav = status
+
+        return {
+            "active_nav": active_nav,
+            "current_year": data["current_year"],
+            "total_books": data["total_books"],
+            "status_counts": data["status_counts"],
+            "finished_this_year": data["finished_this_year"],
+            "yearly_goal": data["yearly_goal"],
+            "goal_progress": data["goal_progress"],
+        }
+
     return app

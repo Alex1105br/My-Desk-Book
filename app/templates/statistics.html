@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f9faf7">
+    <title>Estatísticas — My Desk Book</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+  </head>
+  <body>
+    <div class="app-shell">
+      {% include "_sidebar.html" %}
+
+      <div class="main-column">
+        <header class="topbar">
+          <div class="page-heading">
+            <h1>Estatísticas</h1>
+            <p>Acompanhe sua biblioteca e sua evolução de leitura.</p>
+          </div>
+          <a class="button button-primary" href="{{ url_for('books.index') }}">Ver biblioteca</a>
+        </header>
+
+        <main class="dashboard statistics-dashboard">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+              <p class="statistics-notice statistics-notice-{{ category }}" role="status">{{ message }}</p>
+            {% endfor %}
+          {% endwith %}
+
+          <section class="stats-grid stats-grid-statistics" aria-label="Indicadores da biblioteca">
+            <article class="stat-card">
+              <div class="stat-label">Total de livros</div>
+              <strong>{{ total_books }}</strong>
+              <small>Na sua biblioteca</small>
+            </article>
+            <article class="stat-card">
+              <div class="stat-label">Em andamento</div>
+              <strong>{{ status_counts.reading }}</strong>
+              <small>Livros em leitura</small>
+            </article>
+            <article class="stat-card">
+              <div class="stat-label">Finalizados</div>
+              <strong>{{ status_counts.finished }}</strong>
+              <small>{{ finished_this_year }} em {{ current_year }}</small>
+            </article>
+            <article class="stat-card">
+              <div class="stat-label">Wishlist</div>
+              <strong>{{ status_counts.wishlist }}</strong>
+              <small>Livros desejados</small>
+            </article>
+            <article class="stat-card">
+              <div class="stat-label">Abandonados</div>
+              <strong>{{ status_counts.dnf }}</strong>
+              <small>Leituras interrompidas</small>
+            </article>
+            <article class="stat-card">
+              <div class="stat-label">Páginas lidas</div>
+              <strong>{{ "{:,}".format(pages_read).replace(",", ".") }}</strong>
+              <small>Páginas avançadas no total</small>
+            </article>
+            <article class="stat-card">
+              <div class="stat-label">Meta de {{ current_year }}</div>
+              <strong>{{ finished_this_year }} / {{ yearly_goal }}</strong>
+              <small>{{ goal_progress }}% concluídos</small>
+            </article>
+          </section>
+
+          <div class="statistics-grid">
+            <section class="panel statistics-panel" aria-labelledby="shelf-chart-title">
+              <h2 id="shelf-chart-title">Distribuição da estante</h2>
+              <div class="chart-area">
+                <div class="donut" role="img" aria-label="Distribuição dos {{ total_books }} livros por status" data-chart-gradient="{{ chart_gradient }}">
+                  <div><strong>{{ total_books }}</strong><span>livros</span></div>
+                </div>
+              </div>
+              <ul class="legend">
+                {% for status, (label, _) in status_labels.items() %}
+                  <li><span><i class="status-dot status-{{ status }}"></i>{{ label }}</span><strong>{{ status_counts[status] }}</strong></li>
+                {% endfor %}
+              </ul>
+            </section>
+
+            <section class="panel statistics-panel" aria-labelledby="pages-chart-title">
+              <div class="statistics-panel-heading">
+                <div>
+                  <h2 id="pages-chart-title">Evolução de leitura</h2>
+                  <p>Avanço diário nos últimos 30 dias</p>
+                </div>
+              </div>
+              <div class="line-chart-wrap">
+                <svg class="line-chart" viewBox="0 0 640 230" role="img" aria-labelledby="pages-chart-title pages-chart-description">
+                  <desc id="pages-chart-description">Páginas avançadas por dia, nos últimos 30 dias.</desc>
+                  {% for tick in pages_chart.ticks %}
+                    <line x1="54" y1="{{ tick.y }}" x2="626" y2="{{ tick.y }}" class="chart-grid-line"></line>
+                    <text x="44" y="{{ tick.y + 4 }}" text-anchor="end" class="chart-axis-label">{{ tick.value }}</text>
+                  {% endfor %}
+                  <polyline points="{{ pages_chart.polyline }}" class="reading-line"></polyline>
+                  {% for point in pages_chart.points %}
+                    {% if point.pages %}
+                      <circle cx="{{ point.x }}" cy="{{ point.y }}" r="3" class="reading-point">
+                        <title>{{ point.label }}: {{ point.pages }} pág.</title>
+                      </circle>
+                    {% endif %}
+                  {% endfor %}
+                  {% for label in pages_chart.labels %}
+                    <text x="{{ label.x }}" y="216" text-anchor="middle" class="chart-axis-label">{{ label.label }}</text>
+                  {% endfor %}
+                </svg>
+              </div>
+            </section>
+
+            <section class="panel statistics-panel" aria-labelledby="monthly-chart-title">
+              <div class="statistics-panel-heading">
+                <div>
+                  <h2 id="monthly-chart-title">Livros finalizados por mês</h2>
+                  <p>{{ current_year }}</p>
+                </div>
+              </div>
+              <div class="monthly-chart" role="img" aria-label="Livros finalizados por mês em {{ current_year }}">
+                {% for month in monthly_finished %}
+                  <div class="month-column" aria-label="{{ month.label }}: {{ month.count }} livros">
+                    <span class="month-count">{{ month.count }}</span>
+                    <div class="month-bar-track">
+                      <span class="month-bar" style="height: {{ month.height }}%"></span>
+                    </div>
+                    <span class="month-label">{{ month.label }}</span>
+                  </div>
+                {% endfor %}
+              </div>
+            </section>
+
+            <section class="panel statistics-panel" aria-labelledby="authors-chart-title">
+              <div class="statistics-panel-heading">
+                <div>
+                  <h2 id="authors-chart-title">Autores na biblioteca</h2>
+                  <p>Até 8 autores com mais livros cadastrados</p>
+                </div>
+              </div>
+              {% if authors %}
+                <ol class="author-chart">
+                  {% for author in authors %}
+                    <li>
+                      <div class="author-label">
+                        <span>{{ author.name }}</span>
+                        <strong>{{ author.book_count }}</strong>
+                      </div>
+                      <div class="author-bar-track">
+                        <span class="author-bar" style="width: {{ author.width }}%"></span>
+                      </div>
+                    </li>
+                  {% endfor %}
+                </ol>
+              {% else %}
+                <p class="statistics-empty">Cadastre autores nos livros para ver essa distribuição.</p>
+              {% endif %}
+            </section>
+          </div>
+
+          <section class="panel yearly-goal-panel" id="yearly-goal" aria-labelledby="goal-title">
+            <div class="yearly-goal-summary">
+              <div>
+                <h2 id="goal-title">Meta anual de leitura</h2>
+                <p>Você finalizou {{ finished_this_year }} de {{ yearly_goal }} livros em {{ current_year }}.</p>
+              </div>
+              <strong class="yearly-goal-progress">{{ goal_progress }}%</strong>
+            </div>
+            <div class="progress-track goal-track" role="progressbar" aria-valuenow="{{ goal_progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso da meta anual">
+              <span class="progress-fill" data-progress="{{ goal_progress }}"></span>
+            </div>
+            <form class="goal-form" method="post" action="{{ url_for('home.update_yearly_goal') }}">
+              <label for="yearly-goal-input">Meta de livros para {{ current_year }}</label>
+              <input id="yearly-goal-input" type="number" name="yearly_goal" min="1" step="1" value="{{ yearly_goal }}" required>
+              <button class="button button-primary" type="submit">Salvar meta</button>
+            </form>
+          </section>
+        </main>
+      </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/home.js') }}" defer></script>
+  </body>
+</html>

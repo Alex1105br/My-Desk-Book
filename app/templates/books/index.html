@@ -5,27 +5,31 @@
 {% block content %}
   <div class="page-heading">
     <div>
-      <p class="eyebrow">Sua estante pessoal</p>
-      <h1>Minha biblioteca</h1>
+      <h1>
+        {% if selected_status == "reading" %}Lendo
+        {% elif selected_status == "wishlist" %}Quero ler
+        {% elif selected_status == "finished" %}Finalizados
+        {% elif selected_status == "dnf" %}Abandonados
+        {% else %}Minha biblioteca{% endif %}
+      </h1>
       <p class="muted">{{ books|length }} livro(s) encontrado(s)</p>
     </div>
     <a class="button primary-button" href="{{ url_for('books.create') }}">+ Adicionar livro</a>
   </div>
+
+  <nav class="chips" aria-label="Filtrar por estado">
+    <a class="chip {% if not selected_status %}active{% endif %}" href="{{ url_for('books.index', sort=selected_sort) }}">Todos ({{ total_books }})</a>
+    {% for status, label in status_labels.items() %}
+      <a class="chip {% if selected_status == status %}active{% endif %}" href="{{ url_for('books.index', status=status, sort=selected_sort) }}">{{ label }} ({{ status_counts[status] }})</a>
+    {% endfor %}
+  </nav>
 
   <form class="filters" method="get" action="{{ url_for('books.index') }}">
     <label class="search-field">
       <span>Buscar título ou autor</span>
       <input type="search" name="q" value="{{ search }}" placeholder="Ex.: O Hobbit">
     </label>
-    <label>
-      <span>Estado</span>
-      <select name="status">
-        <option value="">Todos</option>
-        {% for status, label in status_labels.items() %}
-          <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </label>
+    <input type="hidden" name="status" value="{{ selected_status or '' }}">
     <label>
       <span>Ordenar por</span>
       <select name="sort">
@@ -37,7 +41,73 @@
     <button class="button secondary-button" type="submit">Filtrar</button>
   </form>
 
-  {% if books %}
+  {% if books and selected_status not in ["reading", "wishlist"] %}
+    <div class="chips" role="group" aria-label="Visualização">
+      <button type="button" class="chip active" data-view="grid" aria-pressed="true">Grid</button>
+      <button type="button" class="chip" data-view="list" aria-pressed="false">Lista</button>
+    </div>
+  {% endif %}
+
+  {% if books and selected_status == "wishlist" %}
+    <div class="chips" role="group" aria-label="Formato">
+      <button type="button" class="chip active" data-format="" aria-pressed="true">Todos</button>
+      {% for f in books|map(attribute="format")|unique %}
+        <button type="button" class="chip" data-format="{{ f }}" aria-pressed="false">{{ format_labels[f] }}</button>
+      {% endfor %}
+    </div>
+    <section class="wish-list" aria-label="Lista de desejos">
+      {% for book in books %}
+        <article class="reading-shelf-card" data-book-format="{{ book.format }}">
+          <a class="reading-shelf-cover" href="{{ url_for('books.detail', book_id=book.id) }}" aria-label="Ver {{ book.title }}"><img src="{{ url_for('static', filename=book.cover_path or 'covers/no-cover.svg') }}" alt=""></a>
+          <div class="reading-shelf-content">
+            <div class="reading-shelf-heading">
+              <div><h2><a href="{{ url_for('books.detail', book_id=book.id) }}">{{ book.title }}</a></h2><p class="muted">{{ book.authors or "Autor não informado" }}</p></div>
+              {% if book.priority %}<span class="status-badge status-wishlist">Prioridade {{ book.priority }}</span>{% endif %}
+            </div>
+            <p class="small-muted">{{ format_labels[book.format] }}{% if book.reference_price %} · R$ {{ "%.2f"|format(book.reference_price)|replace(".", ",") }}{% endif %}</p>
+            <form class="wish-actions" method="post" action="{{ url_for('books.update_status', book_id=book.id) }}">
+              <input type="hidden" name="status" value="reading">
+              <button class="button primary-button" type="submit">Começar a ler</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% elif books and selected_status == "reading" %}
+    <section class="reading-shelf" aria-label="Livros em andamento">
+      {% for book in books %}
+        <article class="reading-shelf-card">
+          <a class="reading-shelf-cover" href="{{ url_for('books.detail', book_id=book.id) }}" aria-label="Ver {{ book.title }}">
+            <img src="{{ url_for('static', filename=book.cover_path or 'covers/no-cover.svg') }}" alt="">
+          </a>
+          <div class="reading-shelf-content">
+            <div class="reading-shelf-heading">
+              <div>
+                <h2><a href="{{ url_for('books.detail', book_id=book.id) }}">{{ book.title }}</a></h2>
+                <p class="muted">{{ book.authors or "Autor não informado" }}</p>
+              </div>
+              <strong>{{ book.progress }}%</strong>
+            </div>
+            <p class="small-muted">
+              Página {{ book.current_page }}{% if book.page_count %} de {{ book.page_count }}{% endif %}
+              · {{ format_labels[book.format] }}
+              {% if book.last_logged_at %}<br>Último registro: {{ book.last_logged_at[:10] }}{% endif %}
+            </p>
+            <div class="card-progress" role="progressbar" aria-valuenow="{{ book.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de {{ book.title }}">
+              <span data-progress="{{ book.progress }}"></span>
+            </div>
+            <form class="quick-progress-form" method="post" action="{{ url_for('books.update_reading_progress', book_id=book.id) }}">
+              <label>
+                <span class="visually-hidden">Nova página de {{ book.title }}</span>
+                <input type="number" name="page" min="0" {% if book.page_count is not none %}max="{{ book.page_count }}"{% endif %} value="{{ book.current_page }}" required>
+              </label>
+              <button class="button primary-button" type="submit">Atualizar página</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% elif books %}
     <section class="book-grid" aria-label="Livros cadastrados">
       {% for book in books %}
         <article class="library-card">
@@ -49,6 +119,9 @@
             <h2><a href="{{ url_for('books.detail', book_id=book.id) }}">{{ book.title }}</a></h2>
             <p class="muted">{{ book.authors or "Autor não informado" }}</p>
             <p class="muted">{{ format_labels[book.format] }}</p>
+            {% if book.status == "wishlist" and book.priority %}
+              <p class="small-muted">Prioridade {{ book.priority }}</p>
+            {% endif %}
             {% if book.status == "reading" %}
               <div class="card-progress" role="progressbar" aria-valuenow="{{ book.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de {{ book.title }}">
                 <span data-progress="{{ book.progress }}"></span>

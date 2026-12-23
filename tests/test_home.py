@@ -20,6 +20,18 @@ def test_dashboard_shows_empty_library(tmp_path):
     assert b"aria-valuenow=\"0\"" in response.data
 
 
+def test_dashboard_uses_the_static_brand_logo(tmp_path):
+    app = make_app(tmp_path / "my_desk_book.db")
+    client = app.test_client()
+
+    response = client.get("/")
+    logo = client.get("/static/images/MyDeskBook_logo.png")
+
+    assert b'src="/static/images/MyDeskBook_logo.png"' in response.data
+    assert logo.status_code == 200
+    assert logo.mimetype == "image/png"
+
+
 def test_dashboard_displays_current_reading_from_database(tmp_path):
     database_path = tmp_path / "my_desk_book.db"
     app = make_app(database_path)

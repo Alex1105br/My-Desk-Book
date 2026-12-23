@@ -1,9 +1,19 @@
 import sqlite3
 from datetime import date
+from pathlib import Path
 
-from flask import Blueprint, current_app, render_template, request
+from flask import (
+    Blueprint,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 
 from app.services.books import progress_percent
+from app.services.statistics import get_statistics_data, save_yearly_goal
 
 
 home = Blueprint("home", __name__)
@@ -185,4 +195,38 @@ def _get_dashboard_data(search: str) -> dict:
 @home.get("/")
 def dashboard():
     search = request.args.get("q", "").strip()
-    return render_template("home.html", **_get_dashboard_data(search))
+    return render_template(
+        "home.html",
+        **_get_dashboard_data(search),
+        active_nav="home",
+    )
+
+
+@home.get("/statistics")
+def statistics():
+    data = get_statistics_data(
+        Path(current_app.config["DATABASE"]),
+        current_app.config["YEARLY_READING_GOAL"],
+    )
+    return render_template(
+        "statistics.html",
+        **data,
+        active_nav="statistics",
+        status_labels=STATUS_LABELS,
+    )
+
+
+@home.post("/statistics/goal")
+def update_yearly_goal():
+    raw_goal = request.form.get("yearly_goal", "").strip()
+    try:
+        goal = int(raw_goal)
+    except ValueError:
+        goal = 0
+    if goal < 1:
+        flash("A meta anual deve ser um número inteiro maior que zero.", "error")
+        return redirect(url_for("home.statistics", _anchor="yearly-goal"))
+
+    save_yearly_goal(Path(current_app.config["DATABASE"]), goal)
+    flash("Meta anual atualizada.", "success")
+    return redirect(url_for("home.statistics", _anchor="yearly-goal"))
