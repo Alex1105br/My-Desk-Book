@@ -36,11 +36,12 @@
           <div>
             <dt>Progresso</dt>
             <dd>
-              Página {{ book.current_page }}{% if book.page_count %} de {{ book.page_count }}{% endif %}
-              · {{ book.progress }}%
-              <div class="card-progress" role="progressbar" aria-valuenow="{{ book.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de {{ book.title }}">
-                <span data-progress="{{ book.progress }}"></span>
-              </div>
+              Página {{ book.current_page }}{% if book.page_count %}
+                de {{ book.page_count }} · {{ book.progress }}%
+                <div class="card-progress" role="progressbar" aria-valuenow="{{ book.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de {{ book.title }}">
+                  <span data-progress="{{ book.progress }}" style="width: {{ book.progress }}%"></span>
+                </div>
+              {% endif %}
             </dd>
           </div>
         {% endif %}
@@ -73,7 +74,7 @@
             aria-valuemax="100"
             aria-label="Progresso de leitura de {{ book.title }}"
           >
-            <span data-progress="{{ book.progress }}"></span>
+            <span data-progress="{{ book.progress }}" style="width: {{ book.progress }}%"></span>
           </div>
         {% endif %}
 

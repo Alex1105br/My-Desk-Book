@@ -18,6 +18,8 @@ def test_dashboard_shows_empty_library(tmp_path):
     assert b"Sua pr\xc3\xb3xima leitura come\xc3\xa7a aqui" in response.data
     assert b"Livros por status" in response.data
     assert b"aria-valuenow=\"0\"" in response.data
+    assert b'placeholder="Pesquisar"' not in response.data
+    assert b'aria-label="Adicionar livro"' not in response.data
 
 
 def test_dashboard_uses_the_static_brand_logo(tmp_path):

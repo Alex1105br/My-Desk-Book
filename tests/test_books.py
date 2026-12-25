@@ -50,6 +50,7 @@ def test_book_can_be_created_and_viewed(tmp_path):
     assert b"O Hobbit" in detail.data
     assert b"J. R. R. Tolkien" in detail.data
     assert b"9780547928227" in detail.data
+    assert b"+ Nova anota\xc3\xa7\xc3\xa3o" in detail.data
     assert client.get(f"/books/{book_id}/edit").status_code == 200
 
 
@@ -91,6 +92,12 @@ def test_reading_shelf_has_quick_progress_form_and_active_navigation(tmp_path):
     assert response.status_code == 200
     assert (
         b'class="nav-link active" href="/books?status=reading" aria-current="page"'
+        in response.data
+    )
+    assert b'id="global-search"' not in response.data
+    assert b'placeholder="Ex.: O Hobbit"' in response.data
+    assert (
+        b'class="button primary-button" href="/books/search">+ Adicionar livro</a>'
         in response.data
     )
     assert f'action="/books/{book_id}/progress"'.encode() in response.data
@@ -223,6 +230,8 @@ def test_progress_updates_current_page_and_records_checkpoint_history(tmp_path):
     assert first.status_code == 200
     assert b"120 de 310" in first.data
     assert b"38.7%" in first.data
+    assert b'data-progress="38.7" style="width: 38.7%"' in first.data
+    assert b">Registrar progresso</button>" in first.data
     assert b"Terminei o cap\xc3\xadtulo 5" in first.data
 
     second = client.post(
@@ -254,6 +263,25 @@ def test_progress_updates_current_page_and_records_checkpoint_history(tmp_path):
         (170, "Comecei o capítulo 6"),
     ]
     connection.close()
+
+
+def test_book_without_page_count_hides_unavailable_percentage(tmp_path):
+    client = make_client(tmp_path / "my_desk_book.db")
+    book_id = create_book(
+        client,
+        status="reading",
+        page_count="",
+        current_page="64",
+        priority="",
+    )
+
+    detail = client.get(f"/books/{book_id}")
+
+    assert detail.status_code == 200
+    assert b"P\xc3\xa1gina 64" in detail.data
+    assert b"Total de p\xc3\xa1ginas n\xc3\xa3o informado" in detail.data
+    assert b"0.0%" not in detail.data
+    assert b'role="progressbar"' not in detail.data
 
 
 def test_progress_validation_rejects_pages_outside_the_book(tmp_path):
@@ -406,6 +434,8 @@ def test_catalog_result_requires_confirmation_before_import(tmp_path, monkeypatc
 
     results = client.get("/books/search?q=O+Hobbit")
     assert results.status_code == 200
+    assert b'id="global-search"' not in results.data
+    assert b'placeholder="Ex.: O Hobbit"' in results.data
     assert b"Open Library sem resultados." in results.data
     assert b"/books/import/google/volume-123" in results.data
     assert b"https://books.google.com/cover.jpg" in results.data

@@ -14,7 +14,7 @@
       </h1>
       <p class="muted">{{ books|length }} livro(s) encontrado(s)</p>
     </div>
-    <a class="button primary-button" href="{{ url_for('books.create') }}">+ Adicionar livro</a>
+    <a class="button primary-button" href="{{ url_for('books.search') }}">+ Adicionar livro</a>
   </div>
 
   <nav class="chips" aria-label="Filtrar por estado">
@@ -86,16 +86,18 @@
                 <h2><a href="{{ url_for('books.detail', book_id=book.id) }}">{{ book.title }}</a></h2>
                 <p class="muted">{{ book.authors or "Autor não informado" }}</p>
               </div>
-              <strong>{{ book.progress }}%</strong>
+              {% if book.page_count %}<strong>{{ book.progress }}%</strong>{% endif %}
             </div>
             <p class="small-muted">
               Página {{ book.current_page }}{% if book.page_count %} de {{ book.page_count }}{% endif %}
               · {{ format_labels[book.format] }}
               {% if book.last_logged_at %}<br>Último registro: {{ book.last_logged_at[:10] }}{% endif %}
             </p>
-            <div class="card-progress" role="progressbar" aria-valuenow="{{ book.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de {{ book.title }}">
-              <span data-progress="{{ book.progress }}"></span>
-            </div>
+            {% if book.page_count %}
+              <div class="card-progress" role="progressbar" aria-valuenow="{{ book.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de {{ book.title }}">
+                <span data-progress="{{ book.progress }}" style="width: {{ book.progress }}%"></span>
+              </div>
+            {% endif %}
             <form class="quick-progress-form" method="post" action="{{ url_for('books.update_reading_progress', book_id=book.id) }}">
               <label>
                 <span class="visually-hidden">Nova página de {{ book.title }}</span>
@@ -123,12 +125,13 @@
               <p class="small-muted">Prioridade {{ book.priority }}</p>
             {% endif %}
             {% if book.status == "reading" %}
-              <div class="card-progress" role="progressbar" aria-valuenow="{{ book.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de {{ book.title }}">
-                <span data-progress="{{ book.progress }}"></span>
-              </div>
+              {% if book.page_count %}
+                <div class="card-progress" role="progressbar" aria-valuenow="{{ book.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de {{ book.title }}">
+                  <span data-progress="{{ book.progress }}" style="width: {{ book.progress }}%"></span>
+                </div>
+              {% endif %}
               <p class="small-muted">
-                Página {{ book.current_page }}{% if book.page_count %} de {{ book.page_count }}{% endif %}
-                · {{ book.progress }}%
+                Página {{ book.current_page }}{% if book.page_count %} de {{ book.page_count }} · {{ book.progress }}%{% endif %}
               </p>
             {% elif book.status == "finished" and book.rating %}
               <p class="rating" aria-label="Avaliado com {{ book.rating }} de 5 estrelas">{{ "★" * book.rating }}<span>{{ "☆" * (5 - book.rating) }}</span></p>
@@ -149,7 +152,7 @@
         {% endif %}
       </p>
       {% if not search and not selected_status %}
-        <a class="button primary-button" href="{{ url_for('books.create') }}">Cadastrar primeiro livro</a>
+        <a class="button primary-button" href="{{ url_for('books.search') }}">Cadastrar primeiro livro</a>
       {% endif %}
     </section>
   {% endif %}

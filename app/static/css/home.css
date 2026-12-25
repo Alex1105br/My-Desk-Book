@@ -64,7 +64,7 @@ h1 { font-size: 26px; font-weight: 650; }
 .section { display: flex; flex-direction: column; gap: 12px; }
 .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 h2 { font-size: 17px; font-weight: 650; }
-.section-heading > a { color: var(--primary); font-size: 11px; font-weight: 600; }
+.section-heading > a:not(.button) { color: var(--primary); font-size: 11px; font-weight: 600; }
 .book-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .book-card { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; }
 .book-cover { width: 100%; height: 126px; flex-shrink: 0; display: grid; place-items: center; overflow: hidden; border: 1px solid #e0e4df; border-radius: 5px; background: #e5ece7; color: var(--primary); font: 40px var(--serif); box-shadow: 1px 2px 3px #191c1b18; }

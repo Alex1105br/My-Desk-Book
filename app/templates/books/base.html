@@ -14,14 +14,6 @@
     <div class="app-shell">
       {% include "_sidebar.html" %}
       <div class="main-column">
-        <header class="topbar books-topbar">
-          {% set search_endpoint = 'notes.index' if active_nav == 'notes' else 'books.index' %}
-          <form class="search" role="search" action="{{ url_for(search_endpoint) }}" method="get">
-            <label class="visually-hidden" for="global-search">{{ 'Pesquisar anotações' if active_nav == 'notes' else 'Pesquisar livros' }}</label>
-            <input id="global-search" type="search" name="q" placeholder="{{ 'Pesquisar anotações' if active_nav == 'notes' else 'Pesquisar livros' }}">
-            <button type="submit" aria-label="Buscar">⌕</button>
-          </form>
-        </header>
         <main class="books-main">
           {% with messages = get_flashed_messages(with_categories=true) %}
             {% for category, message in messages %}

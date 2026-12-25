@@ -88,6 +88,11 @@ def test_notes_can_be_searched_and_filtered_by_book_or_tag(tmp_path):
     )
 
     searched = client.get("/notes?q=drag%C3%A3o")
+    assert b'id="global-search"' not in searched.data
+    assert (
+        b'placeholder="T\xc3\xadtulo, conte\xc3\xbado, cap\xc3\xadtulo, livro ou tag"'
+        in searched.data
+    )
     assert b"Coragem" in searched.data
     assert b"Escolhas" not in searched.data
 
