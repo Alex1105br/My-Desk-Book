@@ -16,34 +16,6 @@
       <div class="main-column">
         <main id="dashboard" class="dashboard">
           <div class="dash-title"><div><h1>Estante pessoal</h1><p class="muted">Sua jornada de leitura continua por aqui.</p></div></div>
-          <section class="stats-grid" aria-label="Indicadores da biblioteca">
-            <article class="stat-card">
-              <div class="stat-label">Total de livros <span aria-hidden="true">▤</span></div>
-              <strong>{{ total_books }}</strong>
-              <small>Na biblioteca</small>
-            </article>
-            <article class="stat-card">
-              <div class="stat-label">Em leitura <span class="info" aria-hidden="true">◉</span></div>
-              <strong>{{ status_counts.reading }}</strong>
-              <small>Livros em andamento</small>
-            </article>
-            <article class="stat-card">
-              <div class="stat-label">Finalizados <span class="success" aria-hidden="true">✓</span></div>
-              <strong>{{ status_counts.finished }}</strong>
-              <small>{{ finished_this_year }} em {{ current_year }}</small>
-            </article>
-            <article class="stat-card">
-              <div class="stat-label">Lista de desejos <span class="warning" aria-hidden="true">☆</span></div>
-              <strong>{{ status_counts.wishlist }}</strong>
-              <small>Livros para ler</small>
-            </article>
-            <article class="stat-card">
-              <div class="stat-label">Páginas lidas <span class="warning" aria-hidden="true">↗</span></div>
-              <strong>{{ "{:,}".format(pages_this_year).replace(",", ".") }}</strong>
-              <small>Páginas registradas</small>
-            </article>
-          </section>
-
           <div class="dash-columns">
           <section class="section" id="lendo" aria-labelledby="reading-title">
             <div class="section-heading"><h2 id="reading-title">Continuar lendo</h2><a href="{{ url_for('books.index', status='reading') }}">Ver mais</a></div>
@@ -54,7 +26,7 @@
                     <div class="book-cover"><span class="status-pill">Lendo</span><img src="{{ url_for('static', filename=book.cover_path or 'covers/no-cover.svg') }}" alt=""></div>
                     <div class="book-title-row"><div><h3><a href="{{ url_for('books.detail', book_id=book.id) }}">{{ book.title }}</a></h3><p>{{ book.authors or "Autor não informado" }}</p></div></div>
                     {% if book.page_count %}
-                      <div class="progress-track" role="progressbar" aria-valuenow="{{ book.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de {{ book.title }}"><span class="progress-fill" data-progress="{{ book.progress }}" style="width: {{ book.progress }}%"></span></div>
+                      <div class="progress-track" role="progressbar" aria-valuenow="{{ book.progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso de {{ book.title }}"><span class="progress-fill" data-progress="{{ book.progress }}"></span></div>
                       <small class="book-progress-value">{{ "%.1f"|format(book.progress) }}% lido</small>
                     {% endif %}
                     <div class="book-meta"><span>Página {{ book.current_page }}{% if book.page_count %} de {{ book.page_count }}{% endif %}</span></div>

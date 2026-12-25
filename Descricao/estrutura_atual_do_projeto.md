@@ -29,6 +29,7 @@ My-Desk-Book/
 │   │   ├── css/
 │   │   │   ├── books.css
 │   │   │   ├── home.css
+│   │   │   ├── modern.css
 │   │   │   ├── settings.css
 │   │   │   └── theme.css
 │   │   ├── images/
@@ -99,10 +100,16 @@ principal.
   - `statistics.py`: agregações e dados para a página de estatísticas.
 - **`app/templates/`** contém páginas Jinja2 e fragmentos compartilhados.
   Os subdiretórios `books/` e `notes/` agrupam as páginas dessas áreas.
+  A Home apresenta livros em andamento, atividade recente, progresso de
+  leitura, meta anual e distribuição por status. Não há busca global, cards
+  de indicadores no topo ou botão de adicionar livro nessa página; o fluxo de
+  cadastro é acessado por **Adicionar livro** na navegação. As buscas ficam
+  dentro das páginas que oferecem esse recurso.
 - **`app/static/`** guarda CSS, JavaScript e imagens servidas pela aplicação.
-  `theme.css` define os tokens de tema; `settings.js` atualiza as prévias de
-  paletas na página de configurações. Capas baixadas são guardadas em
-  `static/covers/`, junto da imagem substituta `no-cover.svg`.
+  `theme.css` define os tokens de tema, `modern.css` reúne ajustes visuais
+  compartilhados e `settings.js` atualiza as prévias de paletas na página de
+  configurações. Capas baixadas são guardadas em `static/covers/`, junto da
+  imagem substituta `no-cover.svg`.
 
 ## Banco e inicialização
 

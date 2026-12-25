@@ -24,12 +24,20 @@ make run
 The home page is available at `http://127.0.0.1:5000/`. The command creates any
 missing database tables before starting the server.
 
+## Home dashboard
+
+The home page highlights books in progress, recent activity, reading progress,
+the annual goal, and the distribution of books by status. It no longer has a
+global search bar, summary cards at the top, or an add-book button; use
+**Adicionar livro** in the navigation to open the book catalog workflow.
+
 ## Manage your bookshelf
 
-Open `http://127.0.0.1:5000/books` to add, browse, search, filter, sort, edit,
-and remove books. Book details include bibliographic information, reading
-status, progress, status history, and ratings for finished books. Authors can
-be entered as a comma-separated list.
+Open `http://127.0.0.1:5000/books` to browse, search, filter, sort, edit, and
+remove books. To add a book, select **Adicionar livro** in the navigation. Book
+details include bibliographic information, reading status, progress, status
+history, and ratings for finished books. Authors can be entered as a
+comma-separated list.
 
 ## Track reading progress
 
@@ -60,11 +68,12 @@ the database and applied throughout the interface.
 
 ## Search and import books
 
-Use **Buscar por API** in the navigation to search by title, author, or ISBN.
-Open Library is searched first and Google Books is used when Open Library has
-no results or is unavailable. Choose an available edition, review and edit its
-metadata, then confirm to add it to your library. Covers are downloaded to
-local storage; books without an available cover use the default image.
+The **Adicionar livro** workflow searches by title, author, or ISBN. Open
+Library is searched first and Google Books is used when Open Library has no
+results or is unavailable. Choose an available edition, review and edit its
+metadata, then confirm to add it to your library. The catalog screen also links
+to the manual book form. Covers are downloaded to local storage; books without
+an available cover use the default image.
 When adding or editing a book manually, the form can also search for a cover by
 ISBN or title before saving.
 

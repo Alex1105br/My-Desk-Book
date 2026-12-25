@@ -17,6 +17,7 @@ def test_dashboard_shows_empty_library(tmp_path):
     assert response.status_code == 200
     assert b"Sua pr\xc3\xb3xima leitura come\xc3\xa7a aqui" in response.data
     assert b"Livros por status" in response.data
+    assert b'class="stats-grid"' not in response.data
     assert b"aria-valuenow=\"0\"" in response.data
     assert b'placeholder="Pesquisar"' not in response.data
     assert b'aria-label="Adicionar livro"' not in response.data
