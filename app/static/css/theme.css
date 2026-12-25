@@ -159,28 +159,28 @@
 
 :root[data-palette="lavanda"][data-theme-mode="light"] {
   color-scheme: light;
-  --primary: #5b4b9a;
-  --secondary: #b5a8e0;
-  --background: #f6f5fb;
+  --primary: #6c3bd8;
+  --secondary: #a78bfa;
+  --background: #f8f6ff;
   --surface: #fff;
-  --text: #211e30;
+  --text: #1d1645;
   --on-primary: #fff;
-  --muted: #605c73;
-  --outline: #e4e1f0;
-  --primary-soft: #ece9f7;
+  --muted: #625d80;
+  --outline: #e7e1f8;
+  --primary-soft: #eee8fd;
 }
 
 :root[data-palette="lavanda"][data-theme-mode="dark"] {
   color-scheme: dark;
-  --primary: #b5a7f2;
-  --secondary: #786dae;
-  --background: #171620;
-  --surface: #232131;
-  --text: #efecfa;
-  --on-primary: #211b3e;
-  --muted: #b2aec6;
-  --outline: #3f3c54;
-  --primary-soft: #302d48;
+  --primary: #b69cff;
+  --secondary: #7454c4;
+  --background: #15121f;
+  --surface: #201b2e;
+  --text: #efeaff;
+  --on-primary: #1d1238;
+  --muted: #b5aecd;
+  --outline: #362e4e;
+  --primary-soft: #30264a;
 }
 
 :root[data-palette="cafe"][data-theme-mode="light"] {

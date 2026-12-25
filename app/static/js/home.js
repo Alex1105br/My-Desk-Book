@@ -32,3 +32,30 @@ document.querySelectorAll("[data-format]").forEach((button) => {
     });
   });
 });
+
+// Anotações: lista à esquerda, anotação selecionada à direita.
+const noteList = document.querySelector(".note-list");
+const notes = noteList ? [...noteList.querySelectorAll(".note-card")] : [];
+if (notes.length) {
+  const index = document.createElement("nav");
+  index.className = "note-index";
+  index.setAttribute("aria-label", "Lista de anotações");
+  const select = (note) => notes.forEach((item, i) => {
+    item.hidden = item !== note;
+    index.children[i].setAttribute("aria-current", String(item === note));
+  });
+  notes.forEach((note) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    const title = document.createElement("strong");
+    title.textContent = note.querySelector("h2")?.textContent.trim() || "Anotação";
+    const excerpt = document.createElement("span");
+    excerpt.textContent = note.querySelector(".note-content")?.textContent.trim() || "";
+    button.append(title, excerpt);
+    button.addEventListener("click", () => select(note));
+    index.append(button);
+  });
+  noteList.prepend(index);
+  noteList.classList.add("split");
+  select(notes.find((note) => `#${note.id}` === location.hash) || notes[0]);
+}

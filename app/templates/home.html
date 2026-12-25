@@ -7,6 +7,7 @@
     <title>My Desk Book</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/modern.css') }}">
   </head>
   <body>
     <div class="app-shell">
@@ -24,7 +25,7 @@
         </header>
 
         <main id="dashboard" class="dashboard">
-          <div class="dash-title"><h1>Estante pessoal</h1><a class="button button-primary" href="{{ url_for('books.create') }}" aria-label="Adicionar livro">+ <span>Adicionar livro</span></a></div>
+          <div class="dash-title"><div><h1>Estante pessoal</h1><p class="muted">Sua jornada de leitura continua por aqui.</p></div><a class="button button-primary" href="{{ url_for('books.create') }}" aria-label="Adicionar livro">+ <span>Adicionar livro</span></a></div>
           <section class="stats-grid" aria-label="Indicadores da biblioteca">
             <article class="stat-card">
               <div class="stat-label">Total de livros <span aria-hidden="true">▤</span></div>
@@ -53,6 +54,7 @@
             </article>
           </section>
 
+          <div class="dash-columns">
           <section class="section" id="lendo" aria-labelledby="reading-title">
             <div class="section-heading"><h2 id="reading-title">Continuar lendo</h2><a href="{{ url_for('books.index', status='reading') }}">Ver mais</a></div>
             {% if reading_books %}
@@ -80,6 +82,23 @@
                   </div>
             {% endif %}
           </section>
+              <section class="section" aria-labelledby="activity-title">
+                <div class="section-heading"><h2 id="activity-title">Atividade recente</h2></div>
+                {% if recent_activity %}
+                  <div class="activity-list">
+                    {% for activity in recent_activity %}
+                      <article class="activity-item">
+                        <span class="activity-mark" aria-hidden="true">↗</span>
+                        <div><p>Progresso registrado em <strong>{{ activity.title }}</strong></p><small>Página {{ activity.page }}</small></div>
+                        <time>{{ activity.logged_at[:16] }}</time>
+                      </article>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <div class="empty-card compact"><p>Suas atualizações de leitura aparecerão aqui.</p></div>
+                {% endif %}
+              </section>
+          </div>
 
           {% if reading_books %}
           <section class="section" aria-labelledby="tracking-title">
@@ -116,7 +135,7 @@
               {% set w = r + status_counts.wishlist * 100 / total %}
               {% set d = w + status_counts.dnf * 100 / total %}
               <div class="chart-area">
-                <div class="donut" role="img" aria-label="Distribuição dos {{ total_books }} livros por status" data-chart-gradient="conic-gradient(#315a46 0 {{ f }}%, #7fa38f {{ f }}% {{ r }}%, #c9d8ce {{ r }}% {{ w }}%, #b4544a {{ w }}% {{ d }}%, #e7e9e6 {{ d }}% 100%)"><div><strong>{{ total_books }}</strong><span>livros</span></div></div>
+                <div class="donut" role="img" aria-label="Distribuição dos {{ total_books }} livros por status" data-chart-gradient="conic-gradient(var(--primary) 0 {{ f }}%, var(--secondary) {{ f }}% {{ r }}%, var(--outline) {{ r }}% {{ w }}%, #b4544a {{ w }}% {{ d }}%, var(--primary-soft) {{ d }}% 100%)"><div><strong>{{ total_books }}</strong><span>livros</span></div></div>
               </div>
               <ul class="legend">
                 {% for status, (label, _) in status_labels.items() %}
@@ -126,22 +145,6 @@
             </section>
           </div>
 
-              <section class="section" aria-labelledby="activity-title">
-                <div class="section-heading"><h2 id="activity-title">Atividade recente</h2></div>
-                {% if recent_activity %}
-                  <div class="activity-list">
-                    {% for activity in recent_activity %}
-                      <article class="activity-item">
-                        <span class="activity-mark" aria-hidden="true">↗</span>
-                        <div><p>Progresso registrado em <strong>{{ activity.title }}</strong></p><small>Página {{ activity.page }}</small></div>
-                        <time>{{ activity.logged_at[:16] }}</time>
-                      </article>
-                    {% endfor %}
-                  </div>
-                {% else %}
-                  <div class="empty-card compact"><p>Suas atualizações de leitura aparecerão aqui.</p></div>
-                {% endif %}
-              </section>
         </main>
       </div>
     </div>

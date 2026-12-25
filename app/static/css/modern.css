@@ -1,0 +1,30 @@
+/* Layout do painel moderno. Usa as cores da paleta escolhida. */
+.sidebar{padding-inline:14px}
+.brand-mark{width:42px;height:42px;object-fit:contain}
+.nav-link{border-radius:9px;padding-block:10px;font-weight:500}
+.nav-link.active{color:var(--primary);font-weight:700}
+.topbar,.books-topbar{border-bottom:0;background:var(--background);padding:14px 24px}
+.topbar-actions{width:100%}
+.search,.topbar .search{width:100%;max-width:640px;flex:1 1 640px}
+.search input{height:42px;border:0;background:var(--primary-soft);border-radius:11px 0 0 11px}
+.search button{width:46px;border:0;border-radius:0 11px 11px 0;background:var(--primary);color:var(--on-primary)}
+.button{border-radius:9px;font-weight:600}
+.stat-card,.panel,.book-card,.library-card,.reading-shelf-card,.detail-panel,.note-card,.activity-list,.empty-card{border-radius:14px;box-shadow:0 4px 18px color-mix(in srgb,var(--primary) 7%,transparent)}
+.stat-card:nth-child(1),.stat-card:nth-child(2){background:var(--primary-soft)}
+.stat-card:nth-child(3){background:color-mix(in srgb,#16a34a 10%,var(--surface))}
+.stat-card:nth-child(4),.stat-card:nth-child(5){background:color-mix(in srgb,#f97316 10%,var(--surface))}
+.stat-label span{font-size:22px;color:var(--primary)}
+.dash-columns{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+.dash-columns .book-list{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.activity-mark{border-radius:50%}
+.detail-grid{grid-template-columns:minmax(0,1fr) 300px;align-items:start}
+.detail-cover img{border-radius:10px;box-shadow:0 10px 24px #0003}
+.reading-progress-panel{background:var(--primary-soft);border-radius:14px;padding:16px}
+.note-list.split{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;max-width:1000px;align-items:start}
+.note-index{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:4px;max-height:70vh;overflow:auto}
+.note-index button{display:flex;flex-direction:column;gap:4px;padding:12px;text-align:left;border:1px solid var(--outline);border-radius:10px;background:var(--surface);color:var(--text);cursor:pointer}
+.note-index button[aria-current="true"]{background:var(--primary-soft);border-color:var(--primary)}
+.note-index span{width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;color:var(--muted)}
+.note-list.split .note-card{grid-column:2;grid-row:1}
+.catalog-search{border-radius:14px;padding:18px}
+@media(max-width:900px){.dash-columns,.detail-grid,.note-list.split{grid-template-columns:1fr}.note-list.split .note-card{grid-column:1;grid-row:2}}
